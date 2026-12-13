@@ -24,7 +24,7 @@ export default {
   steps: 'From application to launch',
   propose: 'Submit a public proposal',
   proposal: 'Sign in to GitHub. Give your role, public project handle, resources and hours in UTC. Mention shared management, hosting and outage risks. Follow the issue to answer questions or withdraw.',
-  caution: 'All replies are public. Leave out personal details, keys, addresses, credentials, logs and registration files. Use the security policy for sensitive concerns. Confidential delivery is still unverified.',
+  caution: 'All replies are public. Leave out personal details, keys, addresses, credentials, logs and registration files. Use the security policy for sensitive concerns. A private test report reached the maintainers and the backup account.',
   example: 'See a sample application',
   security: 'Security policy',
   confirm: 'Verify independence',

@@ -67,5 +67,5 @@ export async function overview(template: string, lang: Locale) {
 // Only update this date for material changes to the public pages, never on each build.
 const pageRevision = '2026-12-13';
 export const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  locales.flatMap(lang => ['', 'handover/', 'testnet/'].map(path => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + pageRevision + '</lastmod></url>')).join('\n') + '\n</urlset>\n';
+  locales.flatMap(lang => ['', 'handover/', 'testnet/'].map(path => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + (path === 'testnet/' ? '2026-12-14' : pageRevision) + '</lastmod></url>')).join('\n') + '\n</urlset>\n';
 export { locales, homePath };

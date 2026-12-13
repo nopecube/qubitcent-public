@@ -26,7 +26,7 @@ export default {
   steps: 'De la candidature à l’ouverture',
   propose: 'Déposez une proposition publique',
   proposal: 'Connectez-vous à GitHub. Indiquez votre rôle, votre pseudonyme public dans le projet, vos ressources et vos disponibilités en UTC. Précisez si vous partagez la gestion, l’hébergement ou des risques de panne. Suivez le fil de discussion pour répondre aux questions ou retirer votre candidature.',
-  caution: 'Toutes les réponses sont publiques. Omettez les données personnelles, clés, adresses, identifiants de connexion, journaux et fichiers d’inscription. Pour les questions sensibles, consultez la politique de sécurité. La réception confidentielle des signalements reste à vérifier.',
+  caution: 'Toutes les réponses sont publiques. Omettez les données personnelles, clés, adresses, identifiants de connexion, journaux et fichiers d’inscription. Pour les questions sensibles, consultez la politique de sécurité. Le signalement privé de test est parvenu à l’équipe de maintenance et au compte de secours.',
   example: 'Voir un exemple de candidature',
   security: 'Politique de sécurité',
   confirm: 'Vérifier l’indépendance',

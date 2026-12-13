@@ -26,7 +26,7 @@ export default {
   steps: 'Dari pendaftaran hingga peluncuran',
   propose: 'Ajukan proposal secara terbuka',
   proposal: 'Masuk ke GitHub. Cantumkan peran, nama akun publik proyek, sumber daya, dan jadwal Anda dalam UTC. Jelaskan apakah ada pengelola atau layanan hosting bersama dan risiko gangguan serentak. Ikuti utas pengajuan untuk menjawab pertanyaan atau menarik pengajuan.',
-  caution: 'Semua balasan dapat dibaca publik. Jangan sertakan data pribadi, kunci, alamat, kredensial, log, atau berkas pendaftaran. Ikuti kebijakan keamanan untuk melaporkan masalah sensitif. Kami belum dapat memastikan bahwa laporan rahasia sampai ke penerima.',
+  caution: 'Semua balasan dapat dibaca publik. Jangan sertakan data pribadi, kunci, alamat, kredensial, log, atau berkas pendaftaran. Ikuti kebijakan keamanan untuk melaporkan masalah sensitif. Laporan uji coba melalui jalur privat diterima oleh tim pengelola dan akun cadangan.',
   example: 'Lihat contoh pengajuan',
   security: 'Kebijakan keamanan',
   confirm: 'Periksa independensi',

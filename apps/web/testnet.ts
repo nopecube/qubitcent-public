@@ -15,7 +15,8 @@ export function preparation(source: string) {
   if (!/^\d{4}-\d\d-\d\d$/.test(reviewed) || new Date(reviewed).toISOString().slice(0, 10) !== reviewed ||
     counts.some(n => !Number.isSafeInteger(n) || n < 0) ||
     record.applications !== 'open' || record.publicConnections !== 'closed' ||
-    record.realValue !== false || record.confidentialReportingVerified !== false ||
+    record.realValue !== false || record.confidentialReportingVerified !== true ||
+    record.reportingDrillDate !== '2026-12-14' || reviewed < record.reportingDrillDate ||
     record.verifiedPublicDays !== 0 || record.openingDecision !== null || record.publicChainId !== null ||
     !Array.isArray(record.endpoints) || record.endpoints.length !== 0 ||
     record.evidence !== repo + '/blob/main/docs/testnet-status.md') {

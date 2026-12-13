@@ -200,6 +200,20 @@ test('participation is available in every language before there is a network to 
   }
 });
 
+test('the closed testnet snapshot links the completed drill without publishing its private record', async () => {
+  const { preparation } = await import('../testnet.ts');
+  const status = preparation(await load('../public/testnet-status.json'));
+  const report = await load('../../../docs/testnet-status.md');
+  const policy = await load('../../../SECURITY.md');
+  assert.equal(status.confidentialReportingVerified, true);
+  assert.equal(status.reportingDrillDate, '2026-12-14');
+  assert.match(report, /Private reporting drill completed · 14 December 2026/);
+  assert.match(policy, /Delivery drill · 14 December 2026/);
+  assert.doesNotMatch([report, policy, JSON.stringify(status)].join('\n'), /GHSA-[a-z0-9-]+/i);
+  assert.match(report, /0 of 30 UTC days verified/);
+  assert.equal(status.publicConnections, 'closed');
+});
+
 test('the recruitment snapshot cannot advertise a connection, real value or a running study', async () => {
   const { preparation } = await import('../testnet.ts');
   const status = preparation(await load('../public/testnet-status.json'));
@@ -210,7 +224,9 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
   for (const patch of [
     { applications: 'closed' }, { publicConnections: 'open' }, { endpoints: ['https://example.org'] },
     { realValue: true }, { verifiedPublicDays: 1 }, { openingDecision: 'approved' }, { publicChainId: 'candidate' },
-    { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: true },
+    { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: false },
+    { confidentialReportingVerified: 'true' }, { confidentialReportingVerified: undefined },
+    { reportingDrillDate: undefined }, { reportingDrillDate: '2026-12-15' }, { reviewed: '2026-12-13' },
   ]) assert.throws(() => preparation(JSON.stringify({ ...status, ...patch })));
 });
 

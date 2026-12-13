@@ -26,7 +26,7 @@ export default {
   steps: 'Başvurudan açılışa',
   propose: 'Herkese açık bir öneri gönderin',
   proposal: 'GitHub’da oturum açın. Rolünüzü, projede kullandığınız herkese açık kullanıcı adını, kaynaklarınızı ve uygun olduğunuz saatleri UTC cinsinden belirtin. Ortak yönetim, barındırma ve kesinti risklerini açıklayın. Soruları yanıtlamak veya başvurunuzu geri çekmek için açtığınız kaydı takip edin.',
-  caution: 'Tüm yanıtlar herkese açıktır. Kişisel bilgileri, anahtarları, adresleri, erişim bilgilerini, günlükleri ve kayıt dosyalarını paylaşmayın. Hassas konularda güvenlik politikasını izleyin. Gizli bildirimlerin alıcıya ulaştığı henüz doğrulanmadı.',
+  caution: 'Tüm yanıtlar herkese açıktır. Kişisel bilgileri, anahtarları, adresleri, erişim bilgilerini, günlükleri ve kayıt dosyalarını paylaşmayın. Hassas konularda güvenlik politikasını izleyin. Özel kanaldan gönderilen deneme bildirimi bakım ekibine ve yedek hesaba ulaştı.',
   example: 'Örnek başvuruyu inceleyin',
   security: 'Güvenlik politikası',
   confirm: 'Bağımsızlığı doğrulayın',

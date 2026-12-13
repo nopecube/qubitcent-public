@@ -25,7 +25,7 @@ Once the approved network data is published, anyone can follow the [observer gui
 2. Choose the role you can cover. Explain who else shares control or could be affected by the same outage. Mark unknowns. Give your availability in UTC, including limits.
 3. Read the conditions, review the entire issue for private details and submit. Follow the issue for questions. To update or withdraw, comment on the same issue.
 
-**Everything in an issue is public.** Use a project handle. Leave out personal names and contact details, credentials, keys, wallet or server addresses, registration files, logs and attachments. For a sensitive concern, follow [SECURITY.md](../SECURITY.md). Confidential delivery has yet to pass a rehearsal.
+**Everything in an issue is public.** Use a project handle. Leave out personal names and contact details, credentials, keys, wallet or server addresses, registration files, logs and attachments. For a sensitive concern, follow [SECURITY.md](../SECURITY.md). The [private reporting drill](testnet-status.md#release-exception) passed. Do not post sensitive details if private submission fails.
 
 ### Example application
 
@@ -46,6 +46,12 @@ This fictional example shows the level of detail needed.
 3. **Dependency review.** Map common owners, signer and recovery administrators, hosting accounts, power and network dependencies. Record overlapping risks. Reviewers must step aside where they have a conflict. Recheck any change to ownership or hosting.
 4. **Invited setup.** Only after an agreed handoff, validator operators follow the [enrollment instructions](testnet-operators.md#2-prepare-a-test-only-registration) to create fresh test keys in a protected directory outside the checkout. Send only the public `registration.json` through the agreed intake. Verify its address and digest separately. Never send the node directory or signing material. Observer hosts and evidence reviewers skip signer enrollment.
 5. **Public evidence.** The coordinator links the reviewed public decision and its evidence from the proposal and [readiness record](testnet-status.md). Keep private correspondence out. Publish the candidate roster, synthetic allocation, voting power, chain ID and signed checkpoint for independent comparison before the staffed rehearsal.
+
+### What a reviewer records
+
+For each proposal, link the public profile, role, review date, independent reviewer and decision. Record a reason for any deferral and the next evidence needed. Keep private contact information and infrastructure details out of the public issue.
+
+Before assigning votes, compare the **combined voting power** of all keys that share a dependency. Two teams with separate names can still share a recovery administrator or a hosting provider. Check each overlapping dependency separately. For example, with 64 equal votes, two groups of 12 and 10 keys sharing one provider would both be lost in a single outage. That leaves only 42 votes when 43 are required. Defer the allocation until the dependency or weight distribution changes.
 
 ## How many independent operators are needed?
 

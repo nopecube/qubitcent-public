@@ -26,7 +26,7 @@ export default {
   steps: 'Von der Bewerbung bis zum Start',
   propose: 'Einen öffentlichen Vorschlag einreichen',
   proposal: 'Melden Sie sich bei GitHub an. Geben Sie Ihre Rolle, Ihren öffentlichen Benutzernamen im Projekt, Ihre Ressourcen und Ihre verfügbaren Zeiten in UTC an. Nennen Sie eine gemeinsame Verwaltung, geteiltes Hosting und gemeinsame Ausfallrisiken. Folgen Sie dem GitHub-Issue, um Fragen zu beantworten oder Ihre Bewerbung zurückzuziehen.',
-  caution: 'Alle Antworten sind öffentlich. Lassen Sie persönliche Daten, Schlüssel, Adressen, Zugangsdaten, Protokolle und Registrierungsdateien weg. Beachten Sie bei sensiblen Anliegen die Sicherheitsrichtlinie. Der vertrauliche Eingang von Meldungen ist noch nicht bestätigt.',
+  caution: 'Alle Antworten sind öffentlich. Lassen Sie persönliche Daten, Schlüssel, Adressen, Zugangsdaten, Protokolle und Registrierungsdateien weg. Beachten Sie bei sensiblen Anliegen die Sicherheitsrichtlinie. Eine vertrauliche Testmeldung erreichte das Wartungsteam und das Ersatzkonto.',
   example: 'Beispielbewerbung ansehen',
   security: 'Sicherheitsrichtlinie',
   confirm: 'Unabhängigkeit prüfen',

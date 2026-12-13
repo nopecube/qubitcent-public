@@ -11,7 +11,7 @@ body:
 
         Never post personal details, keys, addresses, credentials, registrations, server identifiers, logs or attachments.
         Keep security concerns out of this form. [Private reporting](https://github.com/nopecube/qubitcent-public/security/advisories/new)
-        remains unverified. If delivery fails, request confidential contact without describing the concern.
+        reached the maintainers in a drill. If delivery fails, request confidential contact without describing the concern.
   - type: dropdown
     id: role
     attributes:

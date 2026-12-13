@@ -26,7 +26,7 @@ export default {
   steps: 'Da inscrição à abertura',
   propose: 'Envie uma proposta pública',
   proposal: 'Entre no GitHub. Informe sua função, seu nome de usuário público no projeto, os recursos disponíveis e seus horários em UTC. Indique se há gestão, hospedagem ou riscos de interrupção em comum com outros operadores. Acompanhe a discussão para responder a perguntas ou retirar sua proposta.',
-  caution: 'Todas as respostas são públicas. Não inclua dados pessoais, chaves, endereços, credenciais, logs nem arquivos de registro. Para assuntos sensíveis, consulte a política de segurança. O recebimento de relatos em sigilo ainda não foi verificado.',
+  caution: 'Todas as respostas são públicas. Não inclua dados pessoais, chaves, endereços, credenciais, logs nem arquivos de registro. Para assuntos sensíveis, consulte a política de segurança. A mensagem privada de teste chegou à equipe de manutenção e à conta de reserva.',
   example: 'Ver um exemplo de inscrição',
   security: 'Política de segurança',
   confirm: 'Verificar a independência',

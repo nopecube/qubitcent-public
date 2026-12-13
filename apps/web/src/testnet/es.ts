@@ -26,7 +26,7 @@ export default {
   steps: 'De la solicitud a la apertura',
   propose: 'Presenta una propuesta pública',
   proposal: 'Inicia sesión en GitHub. Indica tu función, tu alias público en el proyecto, tus recursos y tu disponibilidad en horario UTC. Explica si compartes la gestión, el alojamiento o algún riesgo de interrupción. Sigue el hilo en GitHub para responder a preguntas o retirar tu propuesta.',
-  caution: 'Todas las respuestas son públicas. Omite datos personales, claves, direcciones, credenciales, registros y archivos de inscripción. Para asuntos delicados, consulta la política de seguridad. Aún no se ha verificado la recepción de informes confidenciales.',
+  caution: 'Todas las respuestas son públicas. Omite datos personales, claves, direcciones, credenciales, registros y archivos de inscripción. Para asuntos delicados, consulta la política de seguridad. El aviso privado de prueba llegó al equipo de mantenimiento y a la cuenta de respaldo.',
   example: 'Ver un ejemplo de solicitud',
   security: 'Política de seguridad',
   confirm: 'Verificar la independencia',

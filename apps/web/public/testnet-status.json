@@ -1,8 +1,9 @@
 {
-  "reviewed": "2026-12-13",
+  "reviewed": "2026-12-14",
   "applications": "open",
   "publicConnections": "closed",
-  "confidentialReportingVerified": false,
+  "confidentialReportingVerified": true,
+  "reportingDrillDate": "2026-12-14",
   "independentOperators": 0,
   "approvedValidatorKeys": 0,
   "verifiedHttpsSources": 0,
