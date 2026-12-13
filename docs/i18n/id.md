@@ -6,6 +6,8 @@
 
 Qubitcent adalah implementasi referensi dalam TypeScript untuk protokol pembayaran dengan dua tanda tangan pascakuantum. Setiap pembayaran memerlukan tanda tangan ML-DSA-65 dan SLH-DSA-SHA2-192s. Keamanan perangkat lunak, penyimpanan kunci, dan kerahasiaan komunikasi perlu dinilai secara terpisah.
 
+[Sampaikan ide Anda tentang Qubitcent di Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0) dalam bahasa Inggris. Diskusi ini terbuka untuk umum. Jangan unggah informasi pribadi atau laporan keamanan.
+
 ## Status jaringan
 
 - **Tersedia sekarang** — jaringan riset lokal dengan empat validator dan saldo simulasi.

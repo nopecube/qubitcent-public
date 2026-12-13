@@ -89,6 +89,8 @@ export default {
   a3: 'Aucune garantie de sécurité n’est absolue. Les deux schémas de signature protègent les messages signés. La confidentialité des communications, les logiciels et le stockage des clés nécessitent des audits distincts.',
   q4: 'Comment contribuer ?',
   a4: 'Le code de référence est sous licence MIT. Si vous avez accès au dépôt, lancez les tests et envoyez des résultats reproductibles. Signalez les problèmes de sécurité en privé.',
+  forumLabel: "Donnez votre avis sur Bitcointalk",
+  forumPrompt: "Quels chiffres sur la bande passante et l’espace disque vous aideraient à décider si vous pouvez héberger un nœud chez vous ? Les réponses sont publiques.",
   community: 'Communauté',
   stewardship: 'De Nopecube à la communauté',
   opLabel: 'Opérateurs indépendants',

@@ -58,6 +58,8 @@ export default {
   q2: 'Can one node control the network?', a2: 'The founder gets no special vote. A group with one third of voting power can stop progress. We must verify who controls the keys and infrastructure.',
   q3: 'Is Qubitcent quantum-proof?', a3: 'No security guarantee is absolute. The two signature schemes protect signed messages. Channel privacy, software and key storage require separate review.',
   q4: 'How can I contribute?', a4: 'The reference code uses the MIT license. With repository access, run the tests and submit reproducible results. Send security reports privately.',
+  forumLabel: "Share ideas on Bitcointalk",
+  forumPrompt: "Which bandwidth and storage figures would help you decide whether to run a node at home? Replies are public.",
   community: 'Community',
   stewardship: 'From Nopecube to the community',
   opLabel: 'Independent operators',

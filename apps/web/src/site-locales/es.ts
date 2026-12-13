@@ -89,6 +89,8 @@ export default {
   a3: 'Ninguna garantía de seguridad es absoluta. Los dos esquemas de firma protegen los mensajes firmados. La privacidad de los canales, el software y el almacenamiento de claves requieren revisiones independientes.',
   q4: '¿Cómo puedo colaborar?',
   a4: 'El código de referencia usa la licencia MIT. Si tienes acceso al repositorio, ejecuta las pruebas y envía resultados reproducibles. Comunica los problemas de seguridad por un canal privado.',
+  forumLabel: "Comparte tus ideas en Bitcointalk",
+  forumPrompt: "¿Qué datos de ancho de banda y almacenamiento te ayudarían a decidir si puedes ejecutar un nodo en casa? Las respuestas son públicas.",
   community: 'Comunidad',
   stewardship: 'De Nopecube a la comunidad',
   opLabel: 'Operadores independientes',

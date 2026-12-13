@@ -6,6 +6,8 @@
 
 O Qubitcent é uma implementação de referência em TypeScript de um protocolo de pagamento com duas assinaturas pós-quânticas. Cada pagamento exige as assinaturas ML-DSA-65 e SLH-DSA-SHA2-192s. A segurança do software, o armazenamento das chaves e a privacidade das comunicações precisam de avaliações separadas.
 
+[Compartilhe suas ideias sobre o Qubitcent no Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0) em inglês. A discussão é pública. Não publique dados privados nem relatos de problemas de segurança.
+
 ## Estado do projeto
 
 - **Disponível agora** — uma rede local de pesquisa com quatro validadores e saldos simulados.

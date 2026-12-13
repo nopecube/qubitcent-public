@@ -18,6 +18,7 @@ Nopecube LLC started Qubitcent and will transfer full stewardship to the communi
 
 **Applications are open. Public connections are closed.** Start at [qubitcent.org/testnet](https://qubitcent.org/testnet/) or read the [participation guide](docs/testnet-join.md) for the roles, a sample application and what happens next.
 
+- **Share an idea.** [Join the Qubitcent discussion on Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0). How would you verify operator independence? Which bandwidth or storage figures would help you decide whether to run a node at home? Replies are public. Keep private data and [security concerns](SECURITY.md) off the forum.
 - **Offer infrastructure or independent review.** [Apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) with a public project handle, shared dependencies and availability in UTC. The issue is public. Keep personal details, keys, registration files and logs out of it.
 - **Try a payment or contribute without a server.** Use the [practice wallet](#try-the-wallet-without-setup), [run a local network](#run-it-locally) or [contribute a test or translation review](CONTRIBUTING.md).
 - **Check progress.** The [readiness record](docs/testnet-status.md) shows what still needs independent confirmation. A staffed rehearsal and signed decision must precede public access. The [30-day study](docs/testnet-window.md) has **0 of 30 days verified**. Applications grant no voting power or rewards.

@@ -6,6 +6,8 @@
 
 Qubitcent, aynı ödemede iki kuantum sonrası imzayı denetleyen MIT lisanslı bir araştırma projesidir. Yerel ağ yalnızca sentetik bakiyeler kullanır. Herkese açık test ağı hazırlık aşamasında. Ana ağ açılmadı. Test birimlerinin maddi değeri yoktur. Para göndermeyin ve gerçek anahtar kullanmayın.
 
+[Bitcointalk’taki İngilizce Qubitcent başlığında fikirlerinizi paylaşın](https://bitcointalk.org/index.php?topic=5602770.0). Konu herkese açık. Özel bilgilerinizi ve güvenlik bildirimlerinizi foruma yazmayın.
+
 ## Yerel kurulum
 
 Node.js 24 ve paketle birlikte gelen OpenSSL 3.5 ile temiz bir depo kopyasında çalıştırın.

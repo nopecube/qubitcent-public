@@ -213,3 +213,21 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
     { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: true },
   ]) assert.throws(() => preparation(JSON.stringify({ ...status, ...patch })));
 });
+
+test('public feedback uses the same published topic across the website, issue chooser and guides', async () => {
+  const topic = 'https://bitcointalk.org/index.php?topic=5602770.0';
+  const files = ['README.md', 'CONTRIBUTING.md', 'docs/testnet-join.md', 'docs/i18n/README.md',
+    '.github/ISSUE_TEMPLATE/config.yml'];
+  for (const code of Object.keys(languages)) {
+    if (code !== 'en') files.push('docs/i18n/' + code + '.md');
+    const catalog: typeof english = (await import('../src/site-locales/' + code + '.ts')).default;
+    assert.match(catalog.forumLabel, /Bitcointalk/, code);
+    assert.ok(catalog.forumPrompt.trim(), code);
+  }
+  for (const file of files) {
+    const document = await load('../../../' + file);
+    assert.equal(document.split(topic).length, 2, file);
+  }
+  const application = await load('../../../.github/ISSUE_TEMPLATE/testnet-operator.yml');
+  assert.ok(!application.includes(topic));
+});

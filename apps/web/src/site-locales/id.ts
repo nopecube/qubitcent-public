@@ -89,6 +89,8 @@ export default {
   a3: 'Tidak ada jaminan keamanan mutlak. Kedua skema tanda tangan melindungi pesan yang ditandatangani. Privasi saluran komunikasi, perangkat lunak, dan penyimpanan kunci perlu ditinjau secara terpisah.',
   q4: 'Bagaimana saya bisa berkontribusi?',
   a4: 'Kode referensi menggunakan lisensi MIT. Jika memiliki akses ke repositori, jalankan pengujian dan kirimkan hasil yang dapat direproduksi. Sampaikan laporan keamanan secara privat.',
+  forumLabel: "Bagikan ide di Bitcointalk",
+  forumPrompt: "Data bandwidth dan penggunaan ruang penyimpanan apa yang Anda perlukan untuk memutuskan apakah akan menjalankan node di rumah? Balasan dapat dibaca oleh siapa saja.",
   community: 'Komunitas',
   stewardship: 'Dari Nopecube ke komunitas',
   opLabel: 'Operator independen',

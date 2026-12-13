@@ -47,6 +47,10 @@ for (const lang of [...languageKeys, 'wallet']) {
     assert.ok(html.includes('<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'));
     const joinUrl = url + 'testnet/';
     const joinPage = load(route(lang) + 'testnet/index.html').toString();
+    for (const content of [html, joinPage]) {
+      assert.equal(content.split('href="https://bitcointalk.org/index.php?topic=5602770.0"').length, 2);
+      assert.match(content, /id="discussion">\s*<p[^>]*>[^<]+<\/p>\s*<a [^>]*hreflang="en"[^>]*>[^<]*Bitcointalk[^<]*<\/a>/);
+    }
     assert.ok(html.includes('href="/' + route(lang) + 'testnet/" data-join'));
     assert.ok(sitemap.includes('<loc>' + joinUrl + '</loc>'));
     assert.ok(joinPage.includes('rel="canonical" itemprop="url" href="' + joinUrl + '"'));

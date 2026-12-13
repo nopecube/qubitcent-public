@@ -58,6 +58,8 @@ export default {
   q2: 'Tek düğüm ağı kontrol edebilir mi?', a2: 'Kurucunun ayrıcalıklı oyu yoktur. Oy gücünün üçte birine sahip bir grup ilerlemeyi durdurabilir. Anahtarları ve altyapıyı kimin yönettiğini doğrulamamız gerekir.',
   q3: 'Kuantum saldırılarına karşı kesin güvence var mı?', a3: 'Hiçbir güvenlik garantisi mutlak değildir. İki imza yöntemi imzalı mesajları korur. Kanal gizliliği, yazılım ve anahtarların saklanması ayrıca denetlenmelidir.',
   q4: 'Nasıl katkıda bulunabilirim?', a4: 'Referans uygulama MIT lisanslıdır. Depoya erişiminiz varsa testleri çalıştırıp tekrarlanabilir sonuçları paylaşın. Güvenlik bildirimlerini özel kanaldan gönderin.',
+  forumLabel: "Bitcointalk’ta fikrinizi paylaşın",
+  forumPrompt: "Evde düğüm çalıştırmaya karar verirken hangi bant genişliği ve disk kullanımı verilerini görmek isterdiniz? Yanıtlar herkese açıktır.",
   community: 'Topluluk',
   stewardship: 'Nopecube’dan topluluğa',
   opLabel: 'Bağımsız işletmeciler',

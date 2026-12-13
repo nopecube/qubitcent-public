@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Discuss Qubitcent on Bitcointalk
+    url: https://bitcointalk.org/index.php?topic=5602770.0
+    about: Share public feedback on operator independence or running a node at home. Keep security reports private.

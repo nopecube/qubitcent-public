@@ -89,6 +89,8 @@ export default {
   a3: 'Não há garantia absoluta de segurança. Os dois esquemas de assinatura protegem as mensagens assinadas. A privacidade dos canais, o software e o armazenamento das chaves precisam de análises próprias.',
   q4: 'Como posso contribuir?',
   a4: 'O código de referência usa a licença MIT. Se tiver acesso ao repositório, execute os testes e envie resultados reproduzíveis. Relate problemas de segurança em particular.',
+  forumLabel: "Compartilhe ideias no Bitcointalk",
+  forumPrompt: "Quais dados de largura de banda e uso de disco ajudariam você a decidir se vale a pena operar um nó em casa? As respostas são públicas.",
   community: 'Comunidade',
   stewardship: 'Da Nopecube à comunidade',
   opLabel: 'Operadores independentes',

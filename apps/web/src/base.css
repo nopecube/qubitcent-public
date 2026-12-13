@@ -74,6 +74,12 @@ button {color:inherit}
 .languages:hover {color:var(--rust)}
 :lang(ar):is(h1,h2,h3,p,a,b,span,summary,div,button,label),:lang(hi):is(h1,h2,h3,p,a,b,span,summary,div,button,label) {letter-spacing:normal!important;line-height:1.5}
 .topbar a {text-align:center}
+.discussion {border-top:1px solid var(--line);margin-top:30px;padding-top:24px}
+main .discussion p {margin:0;color:var(--muted);font-size:1.05rem;line-height:1.55}
+main .discussion p+a {display:inline-flex;align-items:center;gap:10px;min-height:44px;padding-block:8px;margin-top:6px;color:var(--rust);text-underline-offset:4px;font-weight:620}
+.discussion a::before {content:'';width:17px;height:14px;flex:none;border:2px solid currentColor;border-radius:6px 6px 6px 0}
+[dir=rtl] .discussion a::before {transform:scaleX(-1)}
+.discussion a:hover {text-decoration-thickness:2px}
 .site-head #language {color-scheme:light}
 .site-head #language option {background:var(--paper);color:var(--ink)}
 #translation-error {padding:1em 0}

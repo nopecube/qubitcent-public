@@ -89,6 +89,8 @@ export default {
   a3: 'Absolute Sicherheit gibt es nicht. Beide Signaturverfahren schützen signierte Nachrichten. Die Vertraulichkeit der Übertragung, die Software und die Schlüsselablage müssen separat geprüft werden.',
   q4: 'Wie kann ich mitwirken?',
   a4: 'Der Referenzcode steht unter der MIT-Lizenz. Wenn Sie Zugriff auf das Repository haben, führen Sie die Tests aus und reichen Sie reproduzierbare Ergebnisse ein. Melden Sie Sicherheitsprobleme vertraulich.',
+  forumLabel: "Auf Bitcointalk mitdiskutieren",
+  forumPrompt: "Welche Angaben zu Bandbreite und Speicherplatz helfen dir zu entscheiden, ob du zu Hause einen Knoten betreiben kannst? Antworten sind öffentlich.",
   community: 'Community',
   stewardship: 'Von Nopecube zur Community',
   opLabel: 'Unabhängige Betreiber',

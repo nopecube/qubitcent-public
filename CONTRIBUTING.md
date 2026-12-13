@@ -2,6 +2,8 @@
 
 Choose a first contribution in the [participation guide](docs/testnet-join.md). The [community handover plan](docs/community-handover.md) describes how contributors will help shape the charter, nominate maintainers and review the transfer from Nopecube LLC.
 
+You can [share ideas on Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0) without applying for a role. We welcome suggestions on how to verify operator independence and which home node measurements to publish first. The thread is public. Leave out private details and follow [SECURITY.md](SECURITY.md) for security reports.
+
 ## Help prepare the public testnet
 
 Validators, read-only observer hosts and independent evidence reviewers can [apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml). Use a public project handle and broad descriptions only. A reviewer can help without operating a server. Never submit keys, registrations, infrastructure identifiers or private contact details in an issue or pull request. Check the [current requirements](docs/testnet-status.md) before making plans. An application grants no vote or access.

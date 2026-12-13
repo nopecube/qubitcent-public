@@ -8,6 +8,7 @@
 
 | I want to… | Start here | What I would do |
 | --- | --- | --- |
+| Share an idea | [Qubitcent on Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0) | Suggest how to assess operator independence or what to measure on a home node. Replies are public. Leave out private information and [security reports](../SECURITY.md). |
 | Try a payment | [Practice wallet](https://qubitcent.org/wallet.html) | Check the amount, example fee and remaining balance. Reload to reset the simulation. No network settings required. |
 | Run a local network | [Local setup](../README.md#run-it-locally) | Run four validators on one computer and compare two local sources in the wallet. |
 | Operate a validator | Apply as **Validator** | Document who controls signing and recovery. Join a staffed reset, monitor the node and report outages. |
