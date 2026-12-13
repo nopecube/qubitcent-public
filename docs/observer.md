@@ -80,7 +80,7 @@ Choose sources operated by different organizations with separate administrators 
 
 ## Gateway contract
 
-Forward only these exact GET targets. `H` is a positive decimal height without leading zeros. Use canonical lowercase addresses for the configured chain. The only supported query string is `?prove=1` on account reads. Reject path aliases, redirects to private services and request bodies. Forward OPTIONS only for allowed reads if browser preflight is required.
+Forward only these exact GET targets. `H` is a positive decimal height without leading zeros. Use canonical lowercase addresses for the configured chain. Allow `?prove=1` only on the account and research receipt paths listed below. Keep the query in the cache key. Reject path aliases, redirects to private services and request bodies. Forward OPTIONS only for allowed reads if browser preflight is required.
 
 | Target | Result |
 | --- | --- |
@@ -90,6 +90,7 @@ Forward only these exact GET targets. `H` is a positive decimal height without l
 | `/light/H` or `/light/latest` | Encoded header and commit, current and next validator sets |
 | `/account/ADDRESS?prove=1` | Committed account and proof response. No pending `nextSequence`. |
 | `/tx/ID` | Committed location and execution result for a 96-character lowercase hex ID |
+| `/tx/ID?prove=1` | Devnet and testnet only. Committed location, result, signed transaction and both [receipt paths](signature-efficiency.md#compact-receipts) |
 | `/block/H` | Height, encoded `blockHex` and execution `results` for receipt verification |
 
 The observer hides pending transactions, signing state, peer count, trust-source lists and detailed finality reasons. It excludes SSE, metrics, mempool, block listings, standalone commits, snapshots and other unlisted routes. A pending transaction and an unknown transaction both return 404. A future or pruned light block also returns 404. A wallet can verify a receipt only when it has the necessary history and the signed successor at H+1.

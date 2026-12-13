@@ -27,6 +27,7 @@ import {
   consKeyOf,
   consKeyPopMessage,
   consSign,
+  decodeBlock,
   decodeCommit,
   decodeHeader,
   encodeAddress,
@@ -35,6 +36,7 @@ import {
   encodeCommit,
   encodeM,
   encodePolicy,
+  encodeResultLeaf,
   encodeTx,
   equal,
   fromHex,
@@ -44,10 +46,12 @@ import {
   policyHash,
   registryForProfile,
   serializeState,
+  sha256,
   suiteSign,
   validatorAddress,
   verifyAccountProof,
   verifyCommit,
+  verifyMerkleProof,
 } from '@qubitcent/core';
 import type { Block, Bytes, CryptoBackend, DuplicateVoteEvidence, Genesis, SuiteKeys, TxBody, ValidatorUpdate, Vote } from '@qubitcent/core';
 import { createOpensslBackend } from '@qubitcent/core/openssl';
@@ -1042,7 +1046,8 @@ test('rpc: observer exposes only canonical proof reads and hides private status 
     assert.equal(proof.json.account.sequence, '0');
     assert.ok(!('nextSequence' in proof.json));
     for (const path of [
-      '/tx/' + hex(pending.txId), '/events', '/metrics', '/snapshot/latest', '/blocks', '/mempool', '/invariants',
+      '/tx/' + hex(pending.txId), '/tx/' + hex(pending.txId) + '?prove=1',
+      '/events', '/metrics', '/snapshot/latest', '/blocks', '/mempool', '/invariants',
       '/validators', '/penalties', '/unbonding', '/commit/1', '/block/latest', '/block/1?encoding=base64',
       target, target + '?prove=0', target + '?prove=1&prove=0', '/%73tatus', '/metrics/../status', '//status', '/status?x',
     ]) assert.equal((await http(port, 'GET', path)).status, 404, path);
@@ -1132,6 +1137,28 @@ test('rpc: observer bounds in-flight reads and recovers after they finish', asyn
     release();
     await rpc.close();
   }
+});
+
+test('rpc: receipt queries are opt-in on research profiles and unavailable to mainnet observers', async () => {
+  const { rpc, source, f } = await rpcAlone();
+  const target = '/tx/' + 'ab'.repeat(48);
+  try {
+    for (const profile of ['devnet', 'testnet', 'mainnet'] as const) {
+      const genesis: Genesis = { ...f.genesis, networkProfile: profile, addressHrp: profile === 'mainnet' ? 'qc' : 'tqc' };
+      const app = new QubitcentApp({ genesis, registry: registryForProfile(profile), backend: createOpensslBackend(), strict: true });
+      await app.initChain();
+      const server = await RpcServer.listen({
+        host: '127.0.0.1', port: 0, rpcMode: 'observer', corsOrigins: [],
+        source: { ...source, app, hrp: genesis.addressHrp, genesisText: JSON.stringify(genesis) },
+      });
+      try {
+        const preflight = async (url: string) => (await http(server.port(), 'OPTIONS', url)).status;
+        assert.equal(await preflight(target), 204);
+        assert.equal(await preflight(target + '?prove=1'), profile === 'mainnet' ? 404 : 204);
+        assert.equal(await preflight(target.toUpperCase() + '?prove=1'), 404);
+      } finally { await server.close(); }
+    }
+  } finally { await rpc.close(); }
 });
 
 test('rpc: snapshot replay budget checks the complete prefix including the successor', async (t) => {
@@ -1328,6 +1355,7 @@ test('rpc: CORS, routing errors, parameters, duplicates and the event stream', a
     assert.deepEqual([dup.status, dup.json.code, dup.json.txIdHex], [200, 'M_DUPLICATE', ok.json.txIdHex]);
     assert.equal(broadcasts.length, 1, 'only accepted transactions are broadcast');
     assert.deepEqual((await http(port, 'GET', `/tx/${ok.json.txIdHex}`)).json, { txIdHex: ok.json.txIdHex, pending: true });
+    assert.deepEqual((await http(port, 'GET', `/tx/${ok.json.txIdHex}?prove=1`)).json, { txIdHex: ok.json.txIdHex, pending: true });
     assert.equal((await http(port, 'GET', `/tx/${'00'.repeat(32)}`)).status, 404);
     const mp = await http(port, 'GET', '/mempool');
     assert.deepEqual([mp.json.txs, mp.json.txIdsHex], [1, [ok.json.txIdHex]]);
@@ -1542,7 +1570,7 @@ test('rpc: voting power detects two-key blocking at exactly one third, even abov
   }
 });
 
-test('rpc: observer preserves committed receipt and light client evidence after a key rotation', SLOW, async () => {
+test('rpc: observer preserves committed receipt and light client evidence after a key rotation', SLOW, async (t) => {
   const r = await getRun();
   const work = join(await tmp('qc-observer-'), 'home');
   copyHome(r.home, work);
@@ -1557,9 +1585,40 @@ test('rpc: observer preserves committed receipt and light client evidence after 
     const { height, blockHex, results } = r.block.json;
     assert.deepEqual(block.json, { height, blockHex, results });
     assert.ok(Buffer.byteLength(block.text) < Buffer.byteLength(r.block.text));
+    const target = '/tx/' + tx.txIdHex;
+    for (const suffix of ['?prove=0', '?prove=1&prove=1', '?prove=%31', '?prove=1&x=1', '?prove=1&']) {
+      assert.equal((await read(target + suffix)).status, 404, suffix);
+    }
+    const load = node.blocks.load.bind(node.blocks);
+    let loads = 0;
+    t.mock.method(node.blocks, 'load', async (h: bigint) => {
+      loads++;
+      if (loads === 1) throw new Error('test read unavailable');
+      return load(h);
+    });
+    assert.equal((await read(target + '?prove=1')).status, 500);
+    const [compact, repeated] = await Promise.all([read(target + '?prove=1'), read(target + '?prove=1')]);
+    assert.equal(loads, 2, 'one shared read after the initial failure');
+    assert.deepEqual(compact.json, repeated.json);
+    assert.equal(compact.status, 200);
+    assert.ok(Buffer.byteLength(compact.text) < Buffer.byteLength(block.text));
+    const { proof, ...location } = compact.json;
+    assert.deepEqual(location, tx);
+    assert.deepEqual(Object.keys(proof).sort(), ['resultPath', 'total', 'txHex', 'txPath', 'version']);
+    assert.equal(proof.version, 1);
+    const { txs, header } = decodeBlock(fromHex(blockHex));
+    assert.equal(proof.total, txs.length);
+    assert.equal(proof.txHex, hex(txs[tx.index]!));
+    const successor = decodeHeader(fromHex((await read('/light/' + (BigInt(height) + 1n))).json.header));
+    assert.deepEqual(successor.lastBlockId, headerHash(header));
+    const leaf = encodeResultLeaf({ txId: fromHex(tx.txIdHex), code: tx.code, fee: BigInt(tx.fee), weight: BigInt(tx.weight) });
+    assert.ok(verifyMerkleProof(sha256, header.dataHash, sha256(fromHex(proof.txHex)), tx.index, proof.total, proof.txPath.map(fromHex)));
+    assert.ok(verifyMerkleProof(sha256, successor.lastResultsHash, leaf, tx.index, proof.total, proof.resultPath.map(fromHex)));
     assert.deepEqual((await read('/light/' + r.light.json.height)).json, r.light.json);
     assert.equal((await read('/light/latest')).json.height, r.top.toString(10));
     assert.equal((await read('/light/' + (r.top + 1n))).status, 404);
+    t.mock.method(node.blocks, 'base', () => BigInt(height) + 1n);
+    assert.equal((await read(target + '?prove=1')).status, 404, 'pruned proof is never served from cache');
   } finally {
     await node.stop();
   }

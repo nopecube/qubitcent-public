@@ -44,6 +44,29 @@ A **byte-only model** reserves 1,252,381 bytes in a 4 MiB block for framing and 
 
 To roll back, return to a separate compatible chain and its original software and data. Never edit the genesis of an existing chain or reuse validator signing state across chains. The extension is pending protocol review.
 
+## Compact receipts
+
+The research wallet asks for `GET /tx/ID?prove=1` on devnet and testnet. A committed reply contains the existing transaction location and result plus a version 1 `proof` with `total`, `txHex`, `txPath` and `resultPath`. The two paths contain 32-byte sibling hashes in lowercase hex, from the leaf upward. The server shares the proof index for one height across reads. The original block stays intact.
+
+1. Check the signed header at height H using the pinned chain, primary source and independent witness. Check the signed transaction bytes against the header's `dataHash` with the transaction path. Match the chain and requested ID.
+2. Verify the signed successor at H+1 and its reference to H. Use the same index and count to check the encoded execution result against `lastResultsHash`. The index and count describe how to walk the paths. The wallet does not certify them as standalone facts.
+3. Require a matching successful result, a charge consistent with the pinned base price and a fee within the signed cap. A pending transaction or missing successor cannot complete this check.
+
+An older observer may return HTTP 404 for the query. The wallet can then ask for the plain location. If a node returns a location without a proof, the wallet follows the full-block verification path. A supplied proof must verify. A malformed proof or a mismatch stops verification. Mainnet uses the original full-block method. The signature suite, validator locks, voting thresholds and consensus encoding are unchanged.
+
+### Local receipt measurements
+
+Four local validators processed ordinary first-spend transfers from separate accounts. A wallet pinned two full RPC sources at height 1. The full-block and compact paths checked the same selected transaction in each block, including the same signed light blocks from both sources. Both returned identical receipts.
+
+| Transactions in block | Full path, bytes | Compact path, bytes | Reduction |
+| ---: | ---: | ---: | ---: |
+| 1 | 1,344,877 | 1,185,293 | 11.87% |
+| 32 | 2,734,878 | 1,185,923 | 56.64% |
+
+These counts cover uncompressed JSON response bodies for one receipt. The 32-transaction example includes 1,141,414 bytes of light blocks on each path. The initial pin cost 753,646 bytes separately. HTTP headers, requests, polling, transport, consensus traffic and disk usage are outside the measurement. Results depend on the validator set, block contents and checkpoint. Do not combine these figures with the batch savings above.
+
+Run `node --test packages/wallet/test/receipt-proof.test.ts packages/cli/test/devnet.test.ts` to check the paths, legacy behavior and receipt verification with signed payments. For a comparison on another setup, count each response body in the wallet's `fetchImpl`, use the plain transaction location for the full-block run, and require identical receipts for the same payment at the same checkpoint.
+
 ## Compact proposal relay
 
 This optional transport optimization follows the missing-data recovery idea of [BIP 152](https://bips.dev/152/). The encoding is specific to Qubitcent. New CLI devnets set `compactProposals` to true. Existing configurations default to off. A restart with the option disabled restores ordinary relay. Mainnet ignores the option.

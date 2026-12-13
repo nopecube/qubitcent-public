@@ -8,6 +8,7 @@ export async function locateTransaction(
     const row = await read();
     if (row.txIdHex !== id) throw new Error('Transaction ID mismatch');
     if (row.pending === undefined || row.pending === false) return row;
+    if (Object.hasOwn(row, 'proof')) throw new Error('Pending transaction cannot contain a receipt proof');
     if (row.pending !== true || !wait || attempt >= 10) throw new Error('Transaction inclusion is pending or unknown');
     await wait();
   }

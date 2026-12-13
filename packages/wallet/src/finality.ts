@@ -1,4 +1,5 @@
 import { checkReceiptCharge, locateTransaction } from './inclusion.ts';
+import { compactEvidence } from './receipt-proof.ts';
 import {
   chainIdOf, decodeBlock, decodeCommit, decodeHeader, decodeTx, equal, ERROR_CODES, fromHex, headerHash,
   hex, LightClient, paramsFromJson, registryForProfile, resultsHash, trustSource, txRoot, U64_MAX,
@@ -16,6 +17,9 @@ export interface WalletVerificationOptions {
 }
 
 const MAX_RESPONSE = 16 * 1024 * 1024;
+// Includes the hex encoding of a 48 KiB transaction and both paths.
+const MAX_LOOKUP = 128 * 1024;
+class RpcNotFound extends Error {}
 
 function object(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid RPC response');
@@ -44,11 +48,12 @@ function result(row: unknown): TxResult {
 function rpcReader(fetchRpc: typeof fetch) {
   const signal = AbortSignal.timeout(60_000);
   let budget = 64 * 1024 * 1024;
-  return async function read(base: string, resource: string) {
+  return async function read(base: string, resource: string, limit = MAX_RESPONSE) {
     const response = await fetchRpc(base + resource, { signal, redirect: 'error', credentials: 'omit', cache: 'no-store' });
     if (!response.ok || !response.body) {
       void response.body?.cancel().catch(() => {});
-      throw new Error('Receipt data unavailable: ' + resource + ' (' + response.status + ')');
+      const message = 'Receipt data unavailable: ' + resource + ' (' + response.status + ')';
+      throw response.status === 404 ? new RpcNotFound(message) : new Error(message);
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -60,7 +65,7 @@ function rpcReader(fetchRpc: typeof fetch) {
         if (done) break;
         size += value.length;
         budget -= value.length;
-        if (size > MAX_RESPONSE || budget < 0) throw new Error('Receipt exceeds verification byte budget');
+        if (size > limit || budget < 0) throw new Error('Receipt exceeds verification byte budget');
         text += decoder.decode(value, { stream: true });
       }
     } catch (e) {
@@ -78,7 +83,7 @@ async function verification(options: WalletVerificationOptions) {
   if (primary.origin === witness.origin) throw new Error('Two distinct RPC origins are required');
   const params = paramsFromJson(genesis.params);
   const read = rpcReader(options.fetchImpl ?? fetch);
-  const json = async (base: string, resource: string) => object(JSON.parse(await read(base, resource)));
+  const json = async (base: string, resource: string, limit?: number) => object(JSON.parse(await read(base, resource, limit)));
   function provider(source: typeof primary): LightProvider {
     return {
       id: source.origin,
@@ -154,40 +159,63 @@ export async function verifyWalletAccount(options: WalletVerificationOptions & {
   return { height, account };
 }
 
+function fullEvidence(body: Record<string, unknown>, index: number, blockId: Bytes, dataHash: Bytes, limit: number) {
+  const encoded = bytes(body.blockHex);
+  if (encoded.length > limit) throw new Error('Block exceeds the chain limit');
+  const block = decodeBlock(encoded);
+  if (!equal(headerHash(block.header), blockId) || !equal(txRoot(block.txs), dataHash)) {
+    throw new Error('Block transaction commitment mismatch');
+  }
+  if (!Array.isArray(body.results) || body.results.length !== block.txs.length) throw new Error('Invalid transaction result list');
+  const results = body.results.map(result);
+  return {
+    raw: block.txs[index], execution: results[index],
+    matchesResults: (root: Bytes) => equal(resultsHash(results), root),
+  };
+}
+
 /** Verify transaction inclusion at H and its successful execution using the signed successor at H+1. */
 export async function verifyWalletReceipt(options: WalletVerificationOptions & { txHashHex: string; waitForPending?: () => Promise<void> }) {
   const { txHashHex, genesis } = options;
   if (!/^[a-f0-9]{96}$/.test(txHashHex)) throw new Error('Expected a canonical 48-byte transaction ID');
   const { client, json, primary, params } = await verification(options);
-  const lookup = await locateTransaction(txHashHex, () => json(primary.base, '/tx/' + txHashHex), options.waitForPending);
+  const route = '/tx/' + txHashHex;
+  const research = genesis.networkProfile === 'devnet' || genesis.networkProfile === 'testnet';
+  let requestProof = research;
+  const lookup = await locateTransaction(txHashHex, async () => {
+    if (requestProof) {
+      try {
+        return await json(primary.base, route + '?prove=1', MAX_LOOKUP);
+      } catch (error) {
+        // Older observers reject the new query. No other error permits a retry on the legacy route.
+        if (!(error instanceof RpcNotFound)) throw error;
+        requestProof = false;
+      }
+    }
+    return json(primary.base, route, MAX_LOOKUP);
+  }, options.waitForPending);
   const height = decimal(lookup.height, U64_MAX - 1n);
   const index = lookup.index;
   if (height < 1n || typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0) throw new Error('Invalid transaction location');
   const certified = await client.verifyTo(height);
-  const body = await json(primary.base, '/block/' + height);
-  const encoded = bytes(body.blockHex);
-  if (encoded.length > params.maxBlockBytes) throw new Error('Block exceeds the chain limit');
-  const block = decodeBlock(encoded);
   const blockId = headerHash(certified.header);
-  if (!equal(headerHash(block.header), blockId) || !equal(txRoot(block.txs), certified.header.dataHash)) {
-    throw new Error('Block transaction commitment mismatch');
-  }
-  const raw = block.txs[index];
+  // Older full nodes can ignore the query. Once a proof is present, verification is mandatory.
+  const { raw, execution, matchesResults } = research && Object.hasOwn(lookup, 'proof')
+    ? compactEvidence(object(lookup.proof), index, result(lookup), certified.header.dataHash, params)
+    : fullEvidence(await json(primary.base, '/block/' + height), index, blockId, certified.header.dataHash, params.maxBlockBytes);
   const tx = raw && decodeTx(raw, registryForProfile(genesis.networkProfile), params.batchTransfers === 1);
-  if (!tx || hex(tx.txId) !== txHashHex) {
+  if (!tx || !equal(tx.header.chainId, certified.header.chainId) || hex(tx.txId) !== txHashHex) {
     throw new Error('Transaction is absent from its claimed position');
   }
-  if (!Array.isArray(body.results) || body.results.length !== block.txs.length) throw new Error('Invalid transaction result list');
-  const execution = body.results.map(result);
   const successor = await client.verifyTo(height + 1n);
-  if (!equal(successor.header.lastBlockId, blockId) || !equal(resultsHash(execution), successor.header.lastResultsHash)) {
+  if (!equal(successor.header.lastBlockId, blockId) || !matchesResults(successor.header.lastResultsHash)) {
     throw new Error('Execution commitment mismatch');
   }
-  if (hex(execution[index]!.txId) !== txHashHex || execution[index]!.code !== 'OK') throw new Error('Transaction did not execute successfully');
-  checkReceiptCharge(execution[index]!, tx.header.maxFee, params.basePrice);
+  if (!execution || hex(execution.txId) !== txHashHex || execution.code !== 'OK') throw new Error('Transaction did not execute successfully');
+  checkReceiptCharge(execution, tx.header.maxFee, params.basePrice);
   // H+1 authenticates both the charge at this index and the state after the entire block H.
   return {
-    height, txHashHex, blockHashHex: hex(blockId), fee: execution[index]!.fee, weight: execution[index]!.weight,
+    height, txHashHex, blockHashHex: hex(blockId), fee: execution.fee, weight: execution.weight,
     blockPostStateHashHex: hex(successor.header.appHash),
   };
 }

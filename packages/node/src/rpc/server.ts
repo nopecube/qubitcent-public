@@ -2,7 +2,10 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { finished } from 'node:stream/promises';
-import { AddressError, decodeAddress, encodeBlock, encodeCommit, encodeHeader, headerHash, hex, parseGenesis, U64_MAX } from '@qubitcent/core';
+import {
+  AddressError, decodeAddress, encodeBlock, encodeCommit, encodeHeader, encodeResultLeaf, headerHash,
+  hex, parseGenesis, prepareMerkleProofs, sha256, U64_MAX,
+} from '@qubitcent/core';
 import type { AccountJson, Bytes, ChainEventKind, InvariantReport, TxResult } from '@qubitcent/core';
 import type { QubitcentApp } from '../app/app.ts';
 import type { AccountQueryResult } from '../app/app.ts';
@@ -119,11 +122,23 @@ const DEC = /^(0|[1-9][0-9]{0,19})$/;
 const HEX = /^([0-9a-f]{2})+$/;
 
 /** Match the raw target before URL normalization. Query strings are closed by default. */
-function observerTarget(target: string): boolean {
+function observerTarget(target: string, receiptProofs: boolean): boolean {
   return target === '/status' || target === '/genesis' || target === '/light/latest' ||
     /^\/(light|block|trust-root)\/[1-9][0-9]{0,19}$/.test(target) ||
     /^\/tx\/[0-9a-f]{96}$/.test(target) ||
+    (receiptProofs && /^\/tx\/[0-9a-f]{96}\?prove=1$/.test(target)) ||
     /^\/account\/[a-z0-9]{1,90}\?prove=1$/.test(target);
+}
+
+/** Index only the two committed trees. Drop the block's certificates, validator sets and events. */
+function receiptIndex({ block, results }: StoredBlock) {
+  if (block.txs.length !== results.length) throw new Error('Inconsistent receipt count');
+  return {
+    txs: block.txs,
+    results,
+    txPath: prepareMerkleProofs(sha256, block.txs.map(tx => sha256(tx))),
+    resultPath: prepareMerkleProofs(sha256, results.map(encodeResultLeaf)),
+  };
 }
 
 /** Test profiles accept extra metadata. Never publish it or silently change the chain ID by stripping it. */
@@ -200,6 +215,8 @@ export class RpcServer {
   readonly #server: Server;
   readonly #source: RpcSource;
   readonly #observer: boolean;
+  readonly #receiptProofs: boolean;
+  #receipts?: { height: bigint; index: Promise<ReturnType<typeof receiptIndex>> };
   readonly #genesisText: string;
   readonly #cors: ReadonlySet<string>;
   readonly #log: Logger;
@@ -211,6 +228,8 @@ export class RpcServer {
   private constructor(server: Server, o: RpcServerOptions) {
     this.#server = server;
     this.#source = o.source;
+    const profile = o.source.app.networkProfile;
+    this.#receiptProofs = profile === 'devnet' || profile === 'testnet';
     this.#observer = checkRpcMode({ rpcMode: o.rpcMode, rpcHost: o.host ?? '' }) === 'observer';
     this.#genesisText = this.#observer ? observerGenesis(o.source.genesisText) : o.source.genesisText;
     this.#cors = new Set(o.corsOrigins);
@@ -313,7 +332,7 @@ export class RpcServer {
         this.#send(req, res, 400, { code: 'BODY_NOT_ALLOWED' }, { Connection: 'close' });
         return;
       }
-      if (!observerTarget(req.url ?? '')) {
+      if (!observerTarget(req.url ?? '', this.#receiptProofs)) {
         this.#send(req, res, 404, { code: 'NOT_FOUND' });
         return;
       }
@@ -474,7 +493,7 @@ export class RpcServer {
           return { height: e.block.header.height.toString(10), headerHashHex: hex(headerHash(e.block.header)), headerTimeMs: e.block.header.timeMs.toString(10) };
         };
       case 'tx':
-        return async () => this.#tx(b);
+        return (q) => this.#tx(b, this.#receiptProofs && q.size === 1 && q.get('prove') === '1');
       case 'account':
         return (q) => this.#account(b, q);
       case 'snapshot':
@@ -554,12 +573,29 @@ export class RpcServer {
     return out;
   }
 
-  #tx(raw: string): unknown {
+  async #tx(raw: string, prove: boolean): Promise<unknown> {
     const id = raw.toLowerCase();
     if (!HEX.test(id)) throw badRequest('the transaction id must be hex');
     const at = this.#source.txLocation(id);
     if (at !== null) {
-      return { txIdHex: id, height: at.height.toString(10), index: at.index, code: at.result.code, fee: at.result.fee.toString(10), weight: at.result.weight.toString(10) };
+      const location = { txIdHex: id, height: at.height.toString(10), index: at.index, code: at.result.code, fee: at.result.fee.toString(10), weight: at.result.weight.toString(10) };
+      if (!prove) return location;
+      // Share one immutable height, including an in-flight read. Never serve a pruned height.
+      const { height, index, result } = at;
+      if (height < this.#source.store.base() || height > this.#source.store.height()) throw notFound();
+      if (this.#receipts?.height !== height) {
+        const pending = this.#load(location.height).then(receiptIndex);
+        this.#receipts = { height, index: pending };
+        pending.catch(() => { if (this.#receipts?.index === pending) this.#receipts = undefined; });
+      }
+      const data = await this.#receipts.index;
+      const stored = data.results[index];
+      if (!stored || hex(stored.txId) !== id || stored.code !== result.code ||
+          stored.fee !== result.fee || stored.weight !== result.weight) throw new Error('Inconsistent receipt index');
+      return { ...location, proof: {
+        version: 1, total: data.txs.length, txHex: hex(data.txs[index]!),
+        txPath: data.txPath(index).map(hex), resultPath: data.resultPath(index).map(hex),
+      } };
     }
     if (!this.#observer && this.#source.mempool.hasTxId(id)) return { txIdHex: id, pending: true };
     throw notFound();

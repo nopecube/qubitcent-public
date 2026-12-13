@@ -312,20 +312,19 @@ export const evidenceHash = (evs: DuplicateVoteEvidence[]): Bytes => merkleRoot(
 const TX_ID_BYTES = 48;
 
 /**
- * Merkle root over the per-transaction results: txId (48) || u8 code length || ASCII code || u128 fee || u64 weight.
+ * Result leaf before Merkle hashing: txId (48) || u8 code length || ASCII code || u128 fee || u64 weight.
  * A transaction that did not decode has an empty txId (execute.ts); it is written as 48 zero bytes.
  */
+export const encodeResultLeaf = (r: TxResult): Bytes => {
+  const code = ascii(r.code);
+  return new Writer()
+    .fixed(r.txId.length === 0 ? new Uint8Array(TX_ID_BYTES) : r.txId, TX_ID_BYTES)
+    .u8(code.length)
+    .bytes(code)
+    .u128(r.fee)
+    .u64(r.weight)
+    .finish();
+};
+
 export const resultsHash = (results: TxResult[]): Bytes =>
-  merkleRoot(
-    sha256,
-    results.map((r) => {
-      const code = ascii(r.code);
-      return new Writer()
-        .fixed(r.txId.length === 0 ? new Uint8Array(TX_ID_BYTES) : r.txId, TX_ID_BYTES)
-        .u8(code.length)
-        .bytes(code)
-        .u128(r.fee)
-        .u64(r.weight)
-        .finish();
-    }),
-  );
+  merkleRoot(sha256, results.map(encodeResultLeaf));

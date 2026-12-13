@@ -140,6 +140,10 @@ export class QubitcentApp {
 
   // ------------------------------------------------------------ chain
 
+  get networkProfile(): Genesis['networkProfile'] {
+    return this.genesis.networkProfile;
+  }
+
   private bindChain(): { params: ChainParams; chainId: Bytes } {
     if (this.params === null || this.chainId === null) {
       this.params = paramsFromJson(this.genesis.params);

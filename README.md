@@ -79,7 +79,7 @@ From the **local** site, open Test wallet and choose **Use my local network** af
 3. From a funded test wallet, review the network, recipient, amount and maximum fee. A blank fee allows for a new account. A manual cap is never increased automatically. Confirmation signs locally and submits once. If the result is uncertain, save the transaction ID and check its receipt before considering another submission.
 4. The verifier checks inclusion, the certified block and execution in the next signed header. A pending response or missing successor cannot establish payment. Lock the session when finished. Conflicting headers halt checks and signing for that session. Investigate with independent operators before pinning again.
 
-See the [web deployment guide](docs/web.md) for build files, client boundaries and privacy.
+On devnet and testnet, compatible nodes can send the signed payment and two [compact receipt proofs](docs/signature-efficiency.md#compact-receipts). The wallet still checks both certified headers and the execution charge. Older nodes can serve the complete block. See the [web deployment guide](docs/web.md) for build files, client boundaries and privacy.
 
 ## Who controls the network?
 

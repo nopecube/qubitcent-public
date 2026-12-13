@@ -33,6 +33,7 @@ import {
   encodeEvidence,
   encodeHeader,
   encodeProposal,
+  encodeResultLeaf,
   encodeVote,
   evidenceHash,
   headerHash,
@@ -648,6 +649,15 @@ test('encoders reject out-of-range values', async () => {
   assert.throws(() => encodeVote({ ...evidence().voteA, signature: new Uint8Array(10) }), RangeError);
   assert.throws(() => encodeVote({ ...evidence().voteA, round: -1 }), RangeError);
   assert.throws(() => encodeProposal({ height: 1n, round: 0, polRound: -2, blockId: b1, timestampMs: 1n, signature: dummySig() }), RangeError);
+});
+
+test('receipt result leaf preserves the existing results commitment and zero-ID rule', () => {
+  const r: TxResult = { txId: new Uint8Array(48).fill(1), code: 'OK', fee: 5n, weight: 7n };
+  const expected = Buffer.from('01'.repeat(48) + '024f4b' + '00'.repeat(15) + '05' + '00'.repeat(7) + '07', 'hex');
+  assert.ok(equal(encodeResultLeaf(r), expected));
+  assert.ok(equal(resultsHash([r]), sha256(Uint8Array.of(0), expected)));
+  expected.fill(0, 0, 48);
+  assert.ok(equal(encodeResultLeaf({ ...r, txId: new Uint8Array() }), expected));
 });
 
 test('transaction root, commit hash, evidence hash and results hash', async () => {

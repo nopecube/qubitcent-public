@@ -172,7 +172,15 @@ export async function checkDevnetWallet(dir: string, basePort: number, deadline:
   if (payment.status !== 'sent') throw new Error('Payment was cancelled');
   assert.equal(payment.result.txIdHex, localId);
   await waitForSuccessor(nodeRpcs, localId, deadline, 2);
-  const receipt = await verifyWalletReceipt({ ...options, txHashHex: localId });
+  const path = '/tx/' + localId;
+  const withProof = path + '?prove=1';
+  const requested: string[] = [];
+  const receipt = await verifyWalletReceipt({ ...options, txHashHex: localId, fetchImpl: (url, init) => {
+    requested.push(String(url));
+    return fetch(url, init);
+  } });
+  assert.deepEqual(requested.filter(u => u.includes('/tx/') || u.includes('/block/')), [primary + withProof]);
+  assert.ok(requested.includes(primary + '/light/' + (receipt.height + 1n)), 'the proof still needs the signed successor');
   assert.equal(receipt.txHashHex, localId);
   assert.equal(receipt.fee, expectedFee);
   assert.equal(receipt.weight * params.basePrice, expectedFee);
@@ -182,7 +190,29 @@ export async function checkDevnetWallet(dir: string, basePort: number, deadline:
   assert.equal(sender.account.balance, before.account.balance - amount - receipt.fee);
   assert.equal(sender.account.sequence, before.account.sequence + 1n);
   await assert.rejects(verifyWalletReceipt({ ...options, witness: primary, txHashHex: localId }), /distinct RPC/);
+  // Older observers return 404 for unsupported queries. An ordinary full-block receipt must agree exactly.
+  const legacyCalls: string[] = [];
+  const legacy = await verifyWalletReceipt({ ...options, txHashHex: localId, fetchImpl: (url, init) => {
+    legacyCalls.push(String(url));
+    return String(url).endsWith(withProof) ? Promise.resolve(new Response(null, { status: 404 })) : fetch(url, init);
+  } });
+  assert.deepEqual(legacy, receipt);
+  assert.deepEqual(legacyCalls.filter(u => u.includes('/tx/') || u.includes('/block/')),
+    [primary + withProof, primary + path, primary + '/block/' + receipt.height]);
+  // A supplied proof cannot be discarded in favor of a different response.
+  const alteredProof: typeof fetch = async (url, init) => {
+    assert.ok(!String(url).includes('/block/') && !String(url).endsWith(path));
+    const response = await fetch(url, init);
+    if (!String(url).endsWith(withProof)) return response;
+    const data = await response.json();
+    assert.equal(data.proof.version, 1);
+    data.fee = (BigInt(data.fee) + 1n).toString();
+    return Response.json(data);
+  };
+  await assert.rejects(verifyWalletReceipt({ ...options, txHashHex: localId, fetchImpl: alteredProof }), /Execution commitment/);
   const changedResult: typeof fetch = async (url, init) => {
+    // Older full nodes ignore the query and return just the transaction location.
+    if (String(url).endsWith(withProof)) return fetch(primary + path, init);
     const response = await fetch(url, init);
     if (!String(url).includes('/block/')) return response;
     const data = await response.json();
@@ -232,7 +262,10 @@ export async function checkDevnetBatch(dir: string, basePort: number, deadline: 
   await waitForSuccessor(nodeRpcs, review.txIdHex, deadline, 4);
   const otherPair = await pinWalletNetwork({ ...pin, primary: nodeRpcs[2]!.baseUrl, witness: nodeRpcs[3]!.baseUrl });
   const [receipt, otherReceipt] = await Promise.all([options, otherPair].map(pair =>
-    verifyWalletReceipt({ ...pair, txHashHex: review.txIdHex })));
+    verifyWalletReceipt({ ...pair, txHashHex: review.txIdHex, fetchImpl: (url, init) => {
+      assert.ok(!String(url).includes('/block/'), 'batch receipt should use both compact paths');
+      return fetch(url, init);
+    } })));
   assert.deepEqual(otherReceipt, receipt);
   assert.equal(receipt.fee, expectedFee);
   assert.equal(receipt.weight * params.basePrice, expectedFee);

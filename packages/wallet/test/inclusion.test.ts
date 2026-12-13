@@ -20,6 +20,7 @@ test('receipt polling fails closed on a wrong ID, malformed state, cancellation 
   await assert.rejects(locateTransaction(id, async () => pending), /pending/);
   await assert.rejects(locateTransaction(id, async () => ({ ...pending, txIdHex: 'bc'.repeat(48) }), wait), /ID mismatch/);
   await assert.rejects(locateTransaction(id, async () => ({ ...location, pending: 'yes' }), wait), /unknown/);
+  await assert.rejects(locateTransaction(id, async () => ({ ...pending, proof: {} }), wait), /cannot contain/);
   await assert.rejects(locateTransaction(id, async () => pending, async () => { throw Error('lock'); }), /lock/);
   assert.equal(pauses, 0);
   await assert.rejects(locateTransaction(id, async () => pending, wait), /pending/);
