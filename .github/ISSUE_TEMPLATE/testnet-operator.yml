@@ -1,0 +1,53 @@
+name: Propose a testnet operator
+description: Offer independent validation, observation or review for a future 30-day rehearsal.
+title: "[Testnet] Operator proposal — "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Use an organization profile and broad categories only.
+        Never attach files, addresses, keys, infrastructure identifiers, private contact details or logs.
+        Report security concerns through the [private channel](https://github.com/nopecube/qubitcent-public/security/advisories/new).
+        This is a proposal for review. It grants no vote, reward, allocation or access.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Proposed role
+      options:
+        - Validator
+        - Independent read-only observer
+        - Evidence reviewer
+    validations:
+      required: true
+  - type: input
+    id: identity
+    attributes:
+      label: Public organization profile or project handle
+      description: Give a public reference that another reviewer can verify independently.
+    validations:
+      required: true
+  - type: textarea
+    id: independence
+    attributes:
+      label: Shared control and outage dependencies
+      description: Describe common management, recovery teams, hosting and network dependencies at a high level. Mark unknowns explicitly.
+    validations:
+      required: true
+  - type: textarea
+    id: capacity
+    attributes:
+      label: Capacity and availability in UTC
+      description: Describe resources, staffed rehearsal availability, coverage for 30 days and any limitations.
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Participation conditions
+      options:
+        - label: I understand that balances are synthetic, resets are possible and there is no conversion or financial entitlement.
+          required: true
+        - label: I will disclose shared control, use only test keys and independently verify the agreed chain before participating.
+          required: true
+        - label: I have removed personal information and private operational details.
+          required: true
