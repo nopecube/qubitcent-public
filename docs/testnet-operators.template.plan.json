@@ -1,0 +1,41 @@
+{
+  "chainName": "",
+  "networkProfile": "testnet",
+  "addressHrp": "tqc",
+  "genesisTimeMs": null,
+  "params": {
+    "basePrice": "1",
+    "wBase": "10000",
+    "wByte": "10",
+    "wNew": "500000",
+    "wWrite": "50000",
+    "expiryMaxAhead": "14400",
+    "unbondingMs": "1814400000",
+    "evidenceMaxAgeMs": "1814400000",
+    "trustPeriodMs": "1209600000",
+    "slashDoubleSignBps": "500",
+    "downtimeJailMs": "600000",
+    "minSelfBond": "1000000000000",
+    "powerReduction": "100000000",
+    "maxBlockBytes": 4194304,
+    "downtimeWindow": 100,
+    "downtimeMinSignedBps": 5000,
+    "maxValidators": 100
+  },
+  "genesisSupply": "",
+  "reserve": "",
+  "accounts": [],
+  "validators": [
+    {
+      "registration": {
+        "networkProfile": "testnet",
+        "addressHrp": "tqc",
+        "operatorPolicy": "",
+        "consKey": "",
+        "consensusAddress": ""
+      },
+      "balance": "",
+      "selfBond": ""
+    }
+  ]
+}

@@ -1,13 +1,90 @@
 # Qubitcent
 
-Qubitcent is a digital cash research project started by Nopecube LLC. The project will move to community stewardship. This repository starts with public participation guidance. The [MIT-licensed](LICENSE) source snapshot is undergoing release checks. English is the reference language. Translations await independent review.
+**Digital cash research with two post-quantum signatures.** Qubitcent is a TypeScript reference implementation. Each payment needs ML-DSA-65 and SLH-DSA-SHA2-192s. You can run a local network, test a transfer and verify its execution with a second source.
 
-**The public testnet has not started.** No live endpoints, production allocation or sale have been announced. Test units have no monetary value. Never send money, wallet files, private keys or personal data to join.
+[English](README.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Deutsch](docs/i18n/de.md) · [Português](docs/i18n/pt.md) · [Русский](docs/i18n/ru.md) · [العربية](docs/i18n/ar.md) · [हिन्दी](docs/i18n/hi.md) · [简体中文](docs/i18n/zh-Hans.md) · [日本語](docs/i18n/ja.md) · [한국어](docs/i18n/ko.md) · [Bahasa Indonesia](docs/i18n/id.md) · [Türkçe](docs/i18n/tr.md)
 
-## Participate in planning
+| Stage | Availability | What you can do |
+| --- | --- | --- |
+| Local devnet | Available | Use four loopback validators, synthetic balances and disposable keys. |
+| Public testnet | In preparation | Review the [observer guide](docs/observer.md) and [release criteria](docs/launch.md). No public endpoints have been announced. |
+| Mainnet | On hold | Review a candidate genesis offline. The browser wallet is read-only on mainnet. |
 
-[Propose an operator](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) for independent validation, read-only observation or evidence review. Provide only a public organization profile, broad hosting and shared control information, resources and availability in UTC. A reviewer will need to verify independence through a second channel. A proposal grants no vote or reward.
+**No sale, deposits or real funds.** Test units have no monetary value. The project has no approved production allocation, signed genesis or independently verified operator roster. See the [payment accounting review](docs/audits/2026-12-13-accounting.md), [release review](docs/audits/2026-12-12-release-review.md), [decision register](docs/deviations.md) and [mainnet requirements](docs/genesis-mainnet.md).
 
-The proposed campaign needs 64 validator keys and two independently operated observers. The founder receives no special voting power. Each operator controls its own keys. An approved test genesis, signed checkpoint, recovery rehearsal, fixed workload and published start decision must precede the first of 30 consecutive UTC days. So far **0 of 30 days** are verified.
+Nopecube LLC started Qubitcent and will transfer full stewardship to the community. The [reference source](https://github.com/nopecube/qubitcent-public) uses the [MIT license](LICENSE). The [community handover plan](docs/community-handover.md) explains how contributors will choose maintainers and verify the transfer of release and infrastructure control.
 
-See the [project website](https://qubitcent.org/), [community handover plan](https://qubitcent.org/handover/) and [private reporting instructions](SECURITY.md).
+## Join the public testnet effort
+
+**Preparation · 0 of 30 days verified.** [Propose an operator](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) using a public organization profile. Read the [operator guide](docs/testnet-operators.md), [observer guide](docs/observer.md) and [30-day evidence plan](docs/testnet-window.md). The [readiness record](docs/testnet-status.md) explains what is still missing. No one needs to send money or private keys. A proposal does not assign voting power.
+
+English is the reference for this research release. All 12 [translations](docs/i18n/README.md) await independent review of payment terminology. Historical commit identifiers refer to earlier development records. Public source starts with a clean snapshot.
+
+## Try the wallet without setup
+
+Open the [practice wallet](https://qubitcent.org/wallet.html). Start with 10 simulated tQC, choose an amount, review the 0.05 tQC example fee and confirm. A 1 tQC practice payment leaves 8.95 tQC. Start over to repeat. This exercise runs in memory, creates no keys and sends no payment. Reloading resets it. The example fee is not a network quote.
+
+## Run it locally
+
+Use Git and Node.js 24 with bundled OpenSSL 3.5. The reference Mac build uses Node.js 24.22.2 and OpenSSL 3.5.9. Use a fresh checkout and an empty devnet directory.
+
+```sh
+node --version
+node -p "process.versions.openssl"
+npm ci
+npm run check:public-files
+npm run typecheck
+npm run vectors
+npm run web:build
+npm test
+npm run devnet:init
+npm run devnet:start
+```
+
+In a second terminal run `npm run web:dev` and open the printed loopback URL. The homepage explains the protocol and offers a shareable, equal-vote outage model. **Test wallet** opens `/wallet.html`. The [language menu](docs/i18n/README.md) defaults to English. For translated CLI help, try `node packages/cli/src/main.ts --lang es --help`.
+
+The first command for the devnet generates genesis, validators and synthetic test accounts under `devnet/`. Its plaintext JSON files under `devnet/wallets/` are for local tests only. The browser restore form accepts encrypted pairs. Never publish keys, node data or password material. Stop the launcher with Ctrl+C.
+
+The four default RPC ports are 26657, 26667, 26677 and 26687. For a different range use a separate directory outside your repository. On PowerShell, run
+
+```powershell
+$devnetDir = Join-Path ([System.IO.Path]::GetTempPath()) ("qubitcent-devnet-" + (New-Guid))
+node packages/cli/src/main.ts devnet init --dir $devnetDir --base-port 28656
+node packages/cli/src/main.ts devnet start --dir $devnetDir
+```
+
+See [signature costs and batch payments](docs/signature-efficiency.md) to reproduce the byte measurements, enable a separate research chain and check each recipient. The browser wallet still sends one payment at a time.
+
+## Verify a chain and test a wallet
+
+From the **local** site, open Test wallet and choose **Use my local network** after block 1. The wallet compares the two local nodes and fills in Advanced network settings. Check the details against your own network, then select **Check and pin**. It still verifies the chain and checkpoint. The public site never searches for local nodes. Operators with independently confirmed endpoints can expand the manual settings. Never enter credentials, secrets or unverified values. If the local check fails, confirm that all four validators started and are still advancing.
+
+1. For the default devnet, use `http://127.0.0.1:26657` and `http://127.0.0.1:26667`. Compare `chainName`, `chainIdHex`, the height and the application hash at the same height in `GET /status`. Once both have committed block 1, compare `height` and `headerHashHex` from `GET /trust-root/1`. Use the test prefix `tqc`. These processes share a host. A public test requires independent operators and a fresh checkpoint verified out of band.
+2. Pin both sources. Check a public balance or transaction ID without entering a key. In a full test RPC session you can create a disposable wallet, download two encrypted files, store them separately and reopen both with your password. Rehearse recovery before funding any account. A newly created address starts unfunded. The local development network has no public faucet.
+3. From a funded test wallet, review the network, recipient, amount and maximum fee. A blank fee allows for a new account. A manual cap is never increased automatically. Confirmation signs locally and submits once. If the result is uncertain, save the transaction ID and check its receipt before considering another submission.
+4. The verifier checks inclusion, the certified block and execution in the next signed header. A pending response or missing successor cannot establish payment. Lock the session when finished. Conflicting headers halt checks and signing for that session. Investigate with independent operators before pinning again.
+
+See the [web deployment guide](docs/web.md) for build files, client boundaries and privacy.
+
+## Who controls the network?
+
+A block needs **more than two thirds of total voting power**. In a set of 64 equally weighted validators, 43 votes can finalize a valid block and 22 withheld votes can halt progress. A founder has no special vote. Observers have no vote. Running 32 keys on each of two hosts leaves only 32 online after either fails.
+
+The signed launch check tests loss of any pair of control groups, outage domains or one of each. Check both active and upcoming power in `GET /status`. Verify actual ownership separately. Read [network security](docs/network-security.md), [signed launch check](docs/genesis-mainnet.md#signed-launch-check) and [two-host results](docs/audits/2026-12-11-two-host-network.md).
+
+## Operate and recover
+
+- **Transport.** External peers require TLS 1.3, a dedicated peer CA, a certificate per node and `p2pTls`. RPC binds to loopback by default. Keep full RPC private. Use a [dedicated observer](docs/observer.md) with a controlled HTTPS gateway for public reads. Dual transaction and consensus signatures provide no guarantee of end-to-end channel secrecy.
+- **Reconnection.** Peers request missing votes even at the same round and step. A restarted, unlocked signer can retransmit journal-bound signed bytes. New signatures start above the recorded round. Stop on damaged signer state and verify the last signing boundary before recovery. Never enable two copies of a signer.
+- **State sync.** Use two current, independent RPCs. The bootstrap ceiling is H=511, H=106 at 64 validators and H=67 at 100. Servers honor a replay byte hint when supported. H=10 can replace an oversized H=100. Retention includes the latest two snapshots and the highest snapshot at or below each of 10 and 100. Startup can backfill H=10 after validating history. The client verifies history from genesis through the successor with a 16 MiB per-response limit, 256 MiB overall and a 120-second budget. Older servers may ignore the hint.
+- **Observer fallback.** An old snapshot, exhausted budget or unavailable sources may leave a node observing via P2P. Conflicting witnesses, invalid certificates or mismatched AppHash halt startup. On a configured validator, `data/state/snapshot-sync-observer-only.json` persists across restarts and `signingDisabledReason` reports `SNAPSHOT_OBSERVER_ONLY`. Before resuming, compare chain ID and the header hash at a common height using local status and trust-root with two current independent operators. Verify the local history covers the signing boundary and no other copy is active. Stop the process, remove only the observer marker, then restart. Preserve signing state and the consensus journal.
+- **Storage.** New v2 block records encode blocks and certificates in Base64. The reader also handles legacy hex. Back up and verify data before upgrading. Older readers cannot read v2. A rollback needs a compatible reader and the latest signer history. The block ID, signature encoding and wire protocol are unchanged.
+- **Retry.** During mempool rechecks after transient crypto failures, accounts may return HTTP 503 and `M_BACKEND`. Back off and obtain a fresh successful `nextSequence` before composing a new transaction. Never blindly resubmit.
+- **Windows.** On NTFS, `npm run drill:windows-recovery` uses an ephemeral validator, restores a same-user DPAPI backup, checks fencing before handoff and verifies the last vote across two reopens. Lost handoff records, physical power cuts and separate-device recovery require independent exercises. See [Windows protection scopes](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope).
+
+## Inspect and contribute
+
+- [Protocol](PROTOCOL.md) · [Glossary](docs/glossary.md) · [Implementation decisions awaiting review](docs/deviations.md) · [Earlier technical audit](docs/audits/2026-12-10-technical-audit.md)
+- [64-validator method](docs/load-64.md) · [Machine-readable historical results](apps/web/public/research.json) · [Original plan](docs/superpowers/plans/2026-12-07-qubitcent-v01-reference.md). An explorer, public faucet and community platform remain proposed.
+- `npm run bench -- --iterations 3` prints local OpenSSL and noble key generation, signing and verification timings as JSON. Use `--out` for a new file. Synthetic runs do not establish mobile, server or WAN performance. `npm run vectors` reads both tracked QCE-1 vector files. Review any regeneration with `npm run vectors:gen`.
+- [Contributing](CONTRIBUTING.md) · [Confidential reports](SECURITY.md) · [MIT license](LICENSE). Third-party components retain their own terms.

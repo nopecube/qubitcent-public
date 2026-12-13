@@ -1,0 +1,30 @@
+{
+  "name": "qubitcent",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "node scripts/test.ts",
+    "check:public-files": "node scripts/check-public-files.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "genesis:launch-check": "node scripts/genesis-launch.ts",
+    "genesis:review": "node scripts/genesis-review.ts",
+    "drill:windows-recovery": "node scripts/windows-signer-recovery.ts",
+    "devnet:init": "node packages/cli/src/main.ts devnet init --dir devnet --validators 4",
+    "devnet:start": "node packages/cli/src/main.ts devnet start --dir devnet",
+    "bench": "node packages/cli/src/main.ts bench",
+    "vectors": "node packages/cli/src/main.ts vectors check",
+    "vectors:gen": "node packages/cli/src/main.ts vectors gen",
+    "web:dev": "npm run -w @qubitcent/web dev",
+    "web:build": "npm run -w @qubitcent/web build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

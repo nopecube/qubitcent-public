@@ -1,0 +1,18 @@
+.art .knot {
+  position:absolute;
+  inset:5%;
+  width:90%;
+  height:90%;
+  pointer-events:none;
+  opacity:0;
+}
+.art[data-knot-ready] > img { opacity:0 }
+.art[data-knot-ready] .knot { opacity:1 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .art[data-knot-ready] > img, .art[data-knot-ready] .knot { transition:opacity .24s ease }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .art[data-knot-ready] > img { opacity:1 }
+  .art[data-knot-ready] .knot { display:none }
+}

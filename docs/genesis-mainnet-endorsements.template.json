@@ -1,0 +1,5 @@
+{
+  "schema": "qubitcent-genesis-endorsements/1",
+  "chainId": "REPLACE_WITH_REVIEWED_96_CHARACTER_CHAIN_ID",
+  "endorsements": []
+}

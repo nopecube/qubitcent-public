@@ -1,0 +1,319 @@
+{
+  "backend": "openssl",
+  "suite": "QC-SUITE-1",
+  "signatureBytes": {
+    "ml-dsa-65": 3309,
+    "slh-dsa-sha2-192s": 16224
+  },
+  "verifiedPairs": 47,
+  "changedMessageRejectedByBoth": 47,
+  "signatureCompression": {
+    "pairs": 32,
+    "rawBytes": 625056,
+    "gzip9Bytes": 624883,
+    "zstd9Bytes": 625080
+  },
+  "blockStore": {
+    "syntheticHeight": 1,
+    "existingRecipients": 32,
+    "fullCommitSigners": 4,
+    "previousCommit": false,
+    "evidenceCount": 0,
+    "reopenedAndVerified": true,
+    "fileBytes": {
+      "singles": 998836,
+      "batch": 178511,
+      "saved": 820325,
+      "savedPercent": 82.128
+    }
+  },
+  "byteModel": {
+    "maxBlockBytes": 4194304,
+    "fullCommitSigners": 64,
+    "evidenceCount": 0,
+    "emptyBlockBytes": 1252381,
+    "txLengthPrefixBytes": 4
+  },
+  "cases": [
+    {
+      "payments": 2,
+      "signatureBytes": {
+        "singles": 39066,
+        "batch": 19533,
+        "saved": 19533,
+        "savedPercent": 50
+      },
+      "signatureBytesPerBatchPayment": 9766.5,
+      "wireBytes": {
+        "singles": 39584,
+        "batch": 19858,
+        "saved": 19726,
+        "savedPercent": 49.833
+      },
+      "firstSpendWireBytes": {
+        "singles": 41586,
+        "batch": 21860,
+        "saved": 19726,
+        "savedPercent": 47.434
+      },
+      "byteFeeComponent": {
+        "singles": 395840,
+        "batch": 198580,
+        "saved": 197260,
+        "savedPercent": 49.833
+      },
+      "feesExisting": {
+        "singles": 1015840,
+        "batch": 558580,
+        "saved": 457260,
+        "savedPercent": 45.013
+      },
+      "feesNew": {
+        "singles": 2015840,
+        "batch": 1558580,
+        "saved": 457260,
+        "savedPercent": 22.683
+      },
+      "firstSpendFeesExisting": {
+        "singles": 1035860,
+        "batch": 578600,
+        "saved": 457260,
+        "savedPercent": 44.143
+      },
+      "firstSpendFeesNew": {
+        "singles": 2035860,
+        "batch": 1578600,
+        "saved": 457260,
+        "savedPercent": 22.46
+      },
+      "byteModelPaymentsPerBlock": {
+        "singles": 148,
+        "batch": 296
+      }
+    },
+    {
+      "payments": 4,
+      "signatureBytes": {
+        "singles": 78132,
+        "batch": 19533,
+        "saved": 58599,
+        "savedPercent": 75
+      },
+      "signatureBytesPerBatchPayment": 4883.25,
+      "wireBytes": {
+        "singles": 79168,
+        "batch": 19986,
+        "saved": 59182,
+        "savedPercent": 74.755
+      },
+      "firstSpendWireBytes": {
+        "singles": 81170,
+        "batch": 21988,
+        "saved": 59182,
+        "savedPercent": 72.911
+      },
+      "byteFeeComponent": {
+        "singles": 791680,
+        "batch": 199860,
+        "saved": 591820,
+        "savedPercent": 74.755
+      },
+      "feesExisting": {
+        "singles": 2031680,
+        "batch": 659860,
+        "saved": 1371820,
+        "savedPercent": 67.521
+      },
+      "feesNew": {
+        "singles": 4031680,
+        "batch": 2659860,
+        "saved": 1371820,
+        "savedPercent": 34.026
+      },
+      "firstSpendFeesExisting": {
+        "singles": 2051700,
+        "batch": 679880,
+        "saved": 1371820,
+        "savedPercent": 66.863
+      },
+      "firstSpendFeesNew": {
+        "singles": 4051700,
+        "batch": 2679880,
+        "saved": 1371820,
+        "savedPercent": 33.858
+      },
+      "byteModelPaymentsPerBlock": {
+        "singles": 148,
+        "batch": 588
+      }
+    },
+    {
+      "payments": 8,
+      "signatureBytes": {
+        "singles": 156264,
+        "batch": 19533,
+        "saved": 136731,
+        "savedPercent": 87.5
+      },
+      "signatureBytesPerBatchPayment": 2441.625,
+      "wireBytes": {
+        "singles": 158336,
+        "batch": 20242,
+        "saved": 138094,
+        "savedPercent": 87.216
+      },
+      "firstSpendWireBytes": {
+        "singles": 160338,
+        "batch": 22244,
+        "saved": 138094,
+        "savedPercent": 86.127
+      },
+      "byteFeeComponent": {
+        "singles": 1583360,
+        "batch": 202420,
+        "saved": 1380940,
+        "savedPercent": 87.216
+      },
+      "feesExisting": {
+        "singles": 4063360,
+        "batch": 862420,
+        "saved": 3200940,
+        "savedPercent": 78.776
+      },
+      "feesNew": {
+        "singles": 8063360,
+        "batch": 4862420,
+        "saved": 3200940,
+        "savedPercent": 39.697
+      },
+      "firstSpendFeesExisting": {
+        "singles": 4083380,
+        "batch": 882440,
+        "saved": 3200940,
+        "savedPercent": 78.389
+      },
+      "firstSpendFeesNew": {
+        "singles": 8083380,
+        "batch": 4882440,
+        "saved": 3200940,
+        "savedPercent": 39.599
+      },
+      "byteModelPaymentsPerBlock": {
+        "singles": 148,
+        "batch": 1160
+      }
+    },
+    {
+      "payments": 16,
+      "signatureBytes": {
+        "singles": 312528,
+        "batch": 19533,
+        "saved": 292995,
+        "savedPercent": 93.75
+      },
+      "signatureBytesPerBatchPayment": 1220.8125,
+      "wireBytes": {
+        "singles": 316672,
+        "batch": 20754,
+        "saved": 295918,
+        "savedPercent": 93.446
+      },
+      "firstSpendWireBytes": {
+        "singles": 318674,
+        "batch": 22756,
+        "saved": 295918,
+        "savedPercent": 92.859
+      },
+      "byteFeeComponent": {
+        "singles": 3166720,
+        "batch": 207540,
+        "saved": 2959180,
+        "savedPercent": 93.446
+      },
+      "feesExisting": {
+        "singles": 8126720,
+        "batch": 1267540,
+        "saved": 6859180,
+        "savedPercent": 84.403
+      },
+      "feesNew": {
+        "singles": 16126720,
+        "batch": 9267540,
+        "saved": 6859180,
+        "savedPercent": 42.533
+      },
+      "firstSpendFeesExisting": {
+        "singles": 8146740,
+        "batch": 1287560,
+        "saved": 6859180,
+        "savedPercent": 84.195
+      },
+      "firstSpendFeesNew": {
+        "singles": 16146740,
+        "batch": 9287560,
+        "saved": 6859180,
+        "savedPercent": 42.48
+      },
+      "byteModelPaymentsPerBlock": {
+        "singles": 148,
+        "batch": 2256
+      }
+    },
+    {
+      "payments": 32,
+      "signatureBytes": {
+        "singles": 625056,
+        "batch": 19533,
+        "saved": 605523,
+        "savedPercent": 96.875
+      },
+      "signatureBytesPerBatchPayment": 610.40625,
+      "wireBytes": {
+        "singles": 633344,
+        "batch": 21778,
+        "saved": 611566,
+        "savedPercent": 96.561
+      },
+      "firstSpendWireBytes": {
+        "singles": 635346,
+        "batch": 23780,
+        "saved": 611566,
+        "savedPercent": 96.257
+      },
+      "byteFeeComponent": {
+        "singles": 6333440,
+        "batch": 217780,
+        "saved": 6115660,
+        "savedPercent": 96.561
+      },
+      "feesExisting": {
+        "singles": 16253440,
+        "batch": 2077780,
+        "saved": 14175660,
+        "savedPercent": 87.216
+      },
+      "feesNew": {
+        "singles": 32253440,
+        "batch": 18077780,
+        "saved": 14175660,
+        "savedPercent": 43.951
+      },
+      "firstSpendFeesExisting": {
+        "singles": 16273460,
+        "batch": 2097800,
+        "saved": 14175660,
+        "savedPercent": 87.109
+      },
+      "firstSpendFeesNew": {
+        "singles": 32273460,
+        "batch": 18097800,
+        "saved": 14175660,
+        "savedPercent": 43.924
+      },
+      "byteModelPaymentsPerBlock": {
+        "singles": 148,
+        "batch": 4320
+      }
+    }
+  ]
+}

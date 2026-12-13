@@ -1,0 +1,85 @@
+{
+  "measured": "2026-12-12",
+  "scope": "Single Mac, synthetic balances. No independent operators. Historical measurements, not live telemetry.",
+  "localTCP": {
+    "hosts": 1,
+    "tls": false,
+    "description": "10 heights per run. matchedDurableBlocks = 64 copies × 10 heights. tx = transactions per run.",
+    "runs": [
+      {
+        "status": "PASS",
+        "validators": 64,
+        "proof": 10,
+        "tx": 32,
+        "consensusMs": 220065,
+        "source": "1b70ec43a397f0955d56017fbaa9ed85df4e82ec",
+        "verifiedStatusResponses": 64,
+        "minimumCommitKeys": 43,
+        "minimumBlockingKeys": 22,
+        "twoKeysCanBlock": false,
+        "minSigners": 64,
+        "maxBlockMs": 23681,
+        "maxLatencyFromSubmissionMs": 43458,
+        "matchedDurableBlocks": 640,
+        "finalityObservedMs": 241259,
+        "peakRSSMiB": 2990.9,
+        "minTxAcceptedByNode": 32,
+        "distinctVerifiedCertificates": 10
+      },
+      {
+        "status": "PASS",
+        "validators": 64,
+        "proof": 10,
+        "tx": 32,
+        "consensusMs": 219510,
+        "source": "1b70ec43a397f0955d56017fbaa9ed85df4e82ec",
+        "verifiedStatusResponses": 64,
+        "minimumCommitKeys": 43,
+        "minimumBlockingKeys": 22,
+        "twoKeysCanBlock": false,
+        "minSigners": 64,
+        "maxBlockMs": 23358,
+        "maxLatencyFromSubmissionMs": 43284,
+        "matchedDurableBlocks": 640,
+        "finalityObservedMs": 241962,
+        "peakRSSMiB": 2707.4,
+        "minTxAcceptedByNode": 32,
+        "distinctVerifiedCertificates": 10
+      }
+    ]
+  },
+  "separateRecoveryTrial": {
+    "measure": "Snapshot response body plus inbound P2P payload. Excludes transport overhead. Single sample per revision.",
+    "before": {
+      "commit": "24027c451c734ea31730ebbec9b89dcec08afb02",
+      "checkpointOffered": 100,
+      "snapshotBodyBytes": 268472363,
+      "p2pInBytes": 523072899,
+      "measuredPayloadBytes": 791545262,
+      "blocksOverP2P": 104,
+      "tipMs": 108618.936,
+      "finalityMs": 152828.824
+    },
+    "candidate": {
+      "commit": "1b70ec43a397f0955d56017fbaa9ed85df4e82ec",
+      "checkpointOffered": 10,
+      "snapshotBodyBytes": 63123405,
+      "p2pInBytes": 467748126,
+      "measuredPayloadBytes": 530871531,
+      "blocksOverP2P": 93,
+      "tipMs": 29190.772,
+      "finalityMs": 37027.292
+    },
+    "savingsPercent": 32.9323,
+    "history": {
+      "heights": 104,
+      "nonEmpty": 104,
+      "txOk": 17612,
+      "orderedTxIdsSha256": "ad8cc925b12d27f57fad3b236f747d24e4d942428d6b7d9174cd0c6706bca33b",
+      "minSigners": 43,
+      "maxSigners": 43,
+      "minSourceSigners": 43,
+      "maxSourceSigners": 43
+    }
+  }
+}

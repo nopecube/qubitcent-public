@@ -1,0 +1,103 @@
+import { handover } from './handover.ts';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { defineConfig } from 'vite';
+import english from './src/site-locales/en.ts';
+import react from '@vitejs/plugin-react';
+import { fillText, homePath, locales, overview, sitemap } from './discovery.ts';
+
+const root = import.meta.dirname;
+const walletIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a1 1 0 0 0-1-1H6a3 3 0 0 0-3 3v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 1 1 0-4M21 12h-5a2 2 0 0 0 0 4h5M16 14h.2"/></svg>';
+const common = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none';";
+const wallet = " worker-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*;";
+const headers = {
+  'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+
+const responsePolicy = common + wallet + " frame-ancestors 'none'";
+const documents = new Map([
+  ['/protocol.txt', '../../PROTOCOL.md'], ['/launch.txt', '../../docs/launch.md'],
+  ['/license.txt', '../../LICENSE'],
+]);
+
+export default defineConfig(({ command }) => ({
+  plugins: [react(), {
+    name: 'qubitcent-pages',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, context) {
+        const isWallet = context.filename.endsWith('wallet.html');
+        const link = isWallet ? '<a class="action compact secondary" href="/"><span data-t="overview"></span></a>'
+          : '<a class="action compact" href="/wallet.html">' + walletIcon + '<span data-t="wallet"></span></a>';
+        const header = readFileSync(resolve(root, 'src/header.html'), 'utf8').replace('<!--primary-link-->', link);
+        // Vite development uses inline HMR. Published documents have no inline scripts.
+        const policy = common + (isWallet ? wallet : " connect-src 'none';");
+        if (command === 'build') html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n    <meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+        if (context.path === '/handover/index.html' || context.path === '/handover/') {
+          return command === 'serve' ? handover(html, 'en') : html;
+        }
+        html = html.replace('<!--header-->', header);
+        if (isWallet) return fillText(html, english);
+        if (command === 'serve') return overview(html, 'en');
+        return html;
+      },
+    },
+    generateBundle() {
+      const lines = Object.entries(headers).map(([name, value]) => '  ' + name + ': ' + value);
+      this.emitFile({ type: 'asset', fileName: '_headers',
+        source: ['/*', ...lines, '  Content-Security-Policy: ' + responsePolicy, ''].join('\n') });
+      const notices = [readFileSync(resolve(root, '../../LICENSE'), 'utf8')];
+      for (const pkg of ['react', 'react-dom', 'scheduler', '@noble/ciphers', '@noble/curves', '@noble/hashes', '@noble/post-quantum', 'vite']) {
+        const folder = resolve(root, '../../node_modules', pkg);
+        const license = readFileSync(resolve(folder, pkg === 'vite' ? 'LICENSE.md' : 'LICENSE'), 'utf8');
+        notices.push(pkg + '\n' + license.split('# Licenses of bundled dependencies')[0]);
+      }
+      this.emitFile({ type: 'asset', fileName: 'NOTICE.txt', source: notices.join('\n') });
+
+      for (const [url, path] of documents) {
+        this.emitFile({ type: 'asset', fileName: url.slice(1), source: readFileSync(resolve(root, path)) });
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = documents.get(req.url ?? '');
+        if (!path) return next();
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.end(readFileSync(resolve(root, path)));
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((_req, res, next) => {
+        res.setHeader('Content-Security-Policy', responsePolicy);
+        next();
+      });
+    },
+  }, {
+    name: 'localized-overviews',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      async handler(_, bundle) {
+        for (const [path, render] of [['index.html', overview], ['handover/index.html', handover]] as const) {
+          const index = bundle[path];
+          if (index?.type !== 'asset' || typeof index.source !== 'string') this.error('Missing template ' + path);
+          const template = index.source;
+          for (const lang of locales) {
+            const source = await render(template, lang);
+            if (lang === 'en') index.source = source;
+            else this.emitFile({ type: 'asset', fileName: homePath(lang).slice(1) + path, source });
+          }
+        }
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
+      },
+    },
+  }],
+  server: { host: '127.0.0.1', headers },
+  preview: { host: '127.0.0.1', headers },
+  build: {
+    target: 'es2022',
+    rollupOptions: { input: { handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
+  },
+}));

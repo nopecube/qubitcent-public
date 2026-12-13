@@ -1,0 +1,20 @@
+{
+  "day": "",
+  "planSha256": "",
+  "observers": [
+    { "operator": "", "sha256": "" },
+    { "operator": "", "sha256": "" }
+  ],
+  "submissionsSha256": "",
+  "reviewSha256": "",
+  "reviewedBy": "",
+  "incident": "",
+  "resources": {
+    "cpuPeakBps": null,
+    "ramPeakBytes": null,
+    "diskGrowthBytes": null,
+    "bytesPerPeer": {}
+  },
+  "reconnects": [],
+  "recoveries": []
+}

@@ -1,0 +1,29 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Local devnet data and private keys
+devnet/
+.qc-wallet/
+priv_validator_key.json
+priv_validator_key.[0-9]*.json
+privval_state.json
+
+# Generated measurements (store summaries separately)
+measurements/raw/
+
+graphify-out/
+
+# test fixture cache (keys and signed transactions, regenerated on demand)
+.fixtures*.json
+
+# Operator-supplied launch evidence stays outside the source tree.
+genesis-operators.csv
+genesis-launch.json
+
+# Local testnet registration, coordination and daily measurement files
+registration.json
+testnet-allocation.json
+testnet-operators.json
+testnet-evidence/

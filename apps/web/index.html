@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en" itemscope itemtype="https://schema.org/WebSite">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f9">
+    <meta name="referrer" content="no-referrer">
+    <meta itemprop="name" content="Qubitcent">
+    <meta itemprop="alternateName" content="QBCT">
+    <meta property="og:site_name" content="Qubitcent">
+    <meta property="og:image" content="https://qubitcent.org/qubitcent.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Qubitcent (QBCT). Digital cash for the quantum era. Public testnet in preparation.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="robots" content="max-image-preview:large">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="/mark.svg">
+    <!--discovery-->
+  </head>
+  <body>
+    <!--header-->
+    <main id="main">
+      <div class="cover">
+        <section class="hero wrap">
+          <div class="pitch">
+            <div class="eyebrow status"><i></i><span data-t="stage"></span></div>
+            <h1><!--headline--></h1>
+            <p data-t="intro"></p>
+            <div class="actions">
+              <a class="action primary" href="#batch">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 18h14M3 12h18"/><circle cx="9" cy="6" r="2.4"/><circle cx="16" cy="12" r="2.4"/><circle cx="7" cy="18" r="2.4"/></svg>
+                <span data-t="compare"></span>
+              </a>
+              <a class="action secondary" href="#quorum" id="try-model" hidden data-t="tryModel"></a>
+              <noscript><a class="action secondary" href="#protocol" data-t="seeProtocol"></a></noscript>
+            </div>
+          </div>
+          <div class="exhibit">
+            <figure class="art" dir="ltr" aria-hidden="true">
+              <img src="/qubitcent-knot-small.webp" srcset="/qubitcent-knot-small.webp 480w, /qubitcent-knot.webp 900w" sizes="(max-width: 800px) 88vw, (max-width: 1500px) 49vw, 680px"
+                fetchpriority="high" width="900" height="900" alt="">
+              <svg class="orbit" viewBox="0 0 600 600">
+                <circle cx="300" cy="300" r="260"/>
+                <circle cx="300" cy="300" r="286" class="ticks" pathLength="240" stroke-dasharray=".095 .905"/>
+                <g class="major"><!--dial-ticks--></g>
+                <path class="guides" d="M-54 300h706M300 0v600"/>
+              </svg>
+              <svg class="wires" viewBox="0 0 600 600">
+                <g><path d="M16 97H114L186.8 105.3"/><circle cx="186.8" cy="105.3" r="4"/></g>
+                <g><path d="M580 496H484L391.3 435.4"/><circle cx="391.3" cy="435.4" r="4"/></g>
+              </svg>
+              <span>ML-DSA-65</span><span>SLH-DSA-SHA2-192s</span>
+            </figure>
+            <button type="button" class="motion" data-aria="pauseMotion" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/><path d="M6 3v18l15-9z"/></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+      <section class="stats">
+        <div class="wrap readings">
+          <div class="lab"><span class="eyebrow" data-t="lab"></span><a href="#research" class="text-link" data-t="evidence"></a></div>
+          <div><strong dir="ltr">64<span>/64</span></strong><span data-t="validators"></span></div>
+          <div><strong dir="ltr" id="count">17,612</strong><span data-t="replayed"></span></div>
+          <div><strong dir="ltr"><bdi id="reduction">32.93</bdi><span>%</span></strong><span data-t="savings"></span></div>
+        </div>
+      </section>
+      <div class="wrap">
+        <section class="part console" id="batch" aria-labelledby="batch-title">
+          <div>
+            <div class="eyebrow" data-t="batchLabel"></div>
+            <h2 id="batch-title" data-t="batchTitle"></h2>
+            <p data-t="batchBody"></p>
+            <div id="batch-controls" hidden>
+              <label for="recipients" class="range"><span data-t="recipients"></span><strong id="quantity">32</strong></label>
+              <input id="recipients" type="range" min="2" max="32" value="32" autocomplete="off">
+              <label class="reveal"><input id="first" aria-describedby="first-note" type="checkbox" autocomplete="off"><span data-t="firstSpend"></span></label>
+              <p id="first-note" data-t="revealHint"></p>
+            </div>
+          </div>
+          <div class="comparison">
+            <div aria-live="polite" aria-atomic="true">
+              <div class="saving"><strong id="saved">96.56%</strong><span data-t="saved"></span></div>
+              <div class="measure"><span data-t="singles"></span><bdi id="singles">633,344 B</bdi></div>
+              <div class="track" aria-hidden="true"></div>
+              <div class="measure"><span data-t="batch"></span><bdi id="together">21,778 B</bdi></div>
+              <div class="track" aria-hidden="true"><i id="segment"></i></div>
+            </div>
+            <p data-t="byteNote"></p>
+            <a class="text-link" href="/batch-cost.json" download data-t="methods"></a>
+          </div>
+        </section>
+        <section class="part" id="protocol">
+          <div class="eyebrow" data-t="protocol"></div>
+          <h2 data-t="security"></h2>
+          <div class="cols">
+            <article><!--protocol-1--><h3 data-t="signatures"></h3><p data-t="sigBody"></p>
+              <p class="refs" dir="ltr"><a href="https://csrc.nist.gov/pubs/fips/204/final">ML-DSA-65</a> + <a href="https://csrc.nist.gov/pubs/fips/205/final">SLH-DSA-SHA2-192s</a></p></article>
+            <article><!--protocol-2--><h3 data-t="votes"></h3><p data-t="voteBody"></p></article>
+            <article><!--protocol-3--><h3 data-t="proof"></h3><p data-t="proofBody"></p></article>
+          </div>
+          <a class="action secondary" href="/protocol.txt" download data-t="download"></a>
+        </section>
+      </div>
+      <section id="quorum" hidden>
+        <div class="wrap console">
+          <div>
+            <div class="eyebrow" data-t="modelLabel"></div>
+            <h2 data-t="question"></h2><p data-t="model"></p>
+            <fieldset><legend data-t="total"></legend><div id="choices"></div></fieldset>
+            <div class="range"><label for="loss" data-t="offline"></label><strong id="lost"></strong></div>
+            <div class="slider">
+              <button id="less" type="button" data-aria="lessOffline">−</button>
+              <input type="range" id="loss" min="0" max="64" value="21">
+              <button id="more" type="button" data-aria="moreOffline">+</button>
+            </div>
+          </div>
+          <div class="board">
+            <div class="gauge" dir="ltr" aria-hidden="true">
+              <svg viewBox="0 0 300 300">
+                <circle cx="150" cy="150" r="148" class="outer"/>
+                <circle cx="150" cy="150" r="103" class="inner"/>
+                <circle cx="150" cy="150" r="95" pathLength="120" stroke-dasharray=".2 .8" class="scale"/>
+                <g class="dots"></g>
+                <path d="M150 4l-5 7h10z" class="limit"/>
+              </svg>
+              <div><strong><span id="gauge-votes"></span><span id="gauge-size"></span></strong><span data-t="available"></span></div>
+            </div>
+            <div role="status" aria-atomic="true">
+              <div class="tally"><span data-t="available"></span><strong id="online"></strong></div>
+              <div class="tally"><span data-t="needed"></span><strong id="needed"></strong></div>
+              <strong id="result"></strong>
+              <span id="threshold"></span>
+            </div>
+            <button type="button" id="share" class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l-2 2a5 5 0 1 0 6 7l3-3M16 14l2-2a5 5 0 1 0-6-7L9 8M9 15l6-6"/></svg><span data-t="share"></span></button>
+            <span role="status" id="copied"></span>
+            <label hidden id="manual"><span data-t="manual"></span><input readonly dir="ltr"></label>
+          </div>
+        </div>
+      </section>
+      <div class="wrap">
+        <section class="part" id="testnet">
+          <div class="eyebrow" data-t="testnet"></div>
+          <h2 data-t="phases"></h2>
+          <div class="cols">
+            <article><b data-t="now"></b><h3 data-t="local"></h3><p data-t="localBody"></p>
+              <pre dir="ltr"><code>npm ci
+npm run devnet:init
+npm run devnet:start</code></pre>
+              <pre dir="ltr"><code>npm run web:dev</code></pre>
+            </article>
+            <article><b data-t="next"></b><h3 data-t="public"></h3><p data-t="publicBody"></p><a class="inline" href="#operators" data-t="opLabel"></a></article>
+            <article><b data-t="later"></b><h3 data-t="mainnet"></h3><p data-t="mainBody"></p><a class="inline" href="/launch.txt" data-t="report"></a></article>
+          </div>
+          <div class="setup" id="setup">
+            <div>
+              <h3 data-t="setup"></h3>
+              <p data-t="hint"></p>
+              <a class="action" href="/wallet.html" data-t="wallet"></a>
+            </div>
+            <pre dir="ltr"><code>http://127.0.0.1:26657
+http://127.0.0.1:26667
+
+GET /status  →  chainIdHex, chainName
+GET /trust-root/1  →  height, headerHashHex</code></pre>
+          </div>
+        </section>
+        <section class="part split" id="operators" aria-labelledby="op-title">
+          <div>
+            <div class="eyebrow" data-t="opLabel"></div>
+            <h2 id="op-title" data-t="opTitle"></h2>
+            <p data-t="opIntro"></p>
+            <a class="action" href="https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml" data-t="opAction"></a>
+          </div>
+          <div>
+            <div class="campaign">
+              <div class="campaign-head"><span data-t="opPlan"></span><time datetime="2026-12-13" dir="ltr">2026-12-13</time></div>
+              <dl>
+                <div><dt data-t="opDays"></dt><dd dir="ltr">0 / 30</dd></div>
+                <div><dt data-t="opVotes"></dt><dd>64</dd></div>
+                <div><dt data-t="opObservers"></dt><dd>2</dd></div>
+              </dl>
+              <div class="days" aria-hidden="true"></div>
+            </div>
+            <details>
+              <summary data-t="opCheck"></summary>
+              <ol><li data-t="opControl"></li><li data-t="opKeys"></li><li data-t="opWatch"></li></ol>
+            </details>
+            <div class="op-links">
+              <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-operators.md" class="inline" data-t="opGuide"></a>
+              <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-window.md" class="inline" data-t="opPlan"></a>
+              <a href="https://github.com/nopecube/qubitcent-public" class="inline">GitHub</a>
+            </div>
+            <p class="op-lang" data-t="opLang"></p>
+          </div>
+        </section>
+        <section class="part split" id="research" itemprop="hasPart" itemscope itemtype="https://schema.org/Dataset">
+          <meta itemprop="name" content="Qubitcent single-host consensus and recovery trials, 2026-12-12">
+          <link itemprop="url" href="https://qubitcent.org/#research">
+          <div itemprop="creator" itemscope itemtype="https://schema.org/Organization" hidden>
+            <meta itemprop="name" content="Qubitcent contributors">
+            <link itemprop="url" href="https://qubitcent.org/">
+          </div>
+          <link itemprop="license" href="https://qubitcent.org/license.txt">
+          <div>
+            <div class="eyebrow" data-t="research"></div>
+            <h2 data-t="findings"></h2>
+            <b dir="ltr"><time itemprop="temporalCoverage" datetime="2026-12-12">2026-12-12</time> · 1b70ec4</b>
+            <figure class="traffic">
+              <figcaption data-t="traffic"></figcaption>
+              <!--traffic-bars-->
+              <div class="legend"><span data-t="snapshot"></span><span data-t="peerData"></span></div>
+            </figure>
+          </div>
+          <div>
+            <p itemprop="description" data-t="scope"></p><p data-t="archive"></p>
+            <div itemprop="distribution" itemscope itemtype="https://schema.org/DataDownload">
+              <meta itemprop="encodingFormat" content="application/json">
+              <a class="action secondary" itemprop="contentUrl" href="/research.json" download data-t="results"></a>
+            </div>
+          </div>
+        </section>
+        <section class="part split" id="community" itemprop="about" itemscope itemtype="https://schema.org/ResearchProject" aria-labelledby="community-title">
+          <meta itemprop="name" content="Qubitcent">
+          <meta itemprop="alternateName" content="QBCT">
+          <div itemprop="founder" itemscope itemtype="https://schema.org/Organization" hidden>
+            <meta itemprop="name" content="Nopecube LLC">
+            <link itemprop="url" href="https://nopecube.com/">
+          </div>
+          <div>
+            <div class="eyebrow" data-t="community"></div>
+            <h2 id="community-title" data-t="stewardship"></h2>
+            <!--community-art-->
+          </div>
+          <div>
+            <p itemprop="description" data-t="originBody"></p>
+            <p data-t="handoverBody"></p>
+            <div class="actions">
+              <a class="action" id="handover" href="/handover/"><span data-t="governanceLink"></span></a>
+              <a class="action secondary" href="/license.txt" hreflang="en" data-t="licenseLink"></a>
+            </div>
+          </div>
+        </section>
+        <section class="part split" id="faq">
+          <h2 data-t="faq"></h2>
+          <div>
+            <details><summary data-t="q0"></summary><p data-t="a0"></p></details>
+            <details><summary data-t="q1"></summary><p data-t="a1"></p></details>
+            <details><summary data-t="q2"></summary><p data-t="a2"></p></details>
+            <details><summary data-t="q3"></summary><p data-t="a3"></p></details>
+            <details><summary data-t="q4"></summary><p data-t="a4"></p></details>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap"><a class="wordmark" href="#top"><img src="/mark.svg" width="32" height="32" alt="">Qubitcent <span dir="ltr">QBCT</span></a>
+      <a href="#community" data-t="community"></a>
+      <a href="/license.txt" hreflang="en" dir="ltr">MIT</a>
+      <a href="#top" data-t="top"></a></footer>
+    <script type="module" src="/src/site.ts"></script>
+  </body>
+</html>

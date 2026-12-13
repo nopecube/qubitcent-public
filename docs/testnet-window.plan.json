@@ -1,0 +1,17 @@
+{
+  "schema": "qubitcent-window/1",
+  "mode": "rehearsal",
+  "startUtc": "",
+  "chainId": "",
+  "genesisSha256": "",
+  "rosterSha256": "",
+  "profileSha256": "",
+  "commit": "",
+  "observers": [
+    { "operator": "", "domain": "", "origin": "" },
+    { "operator": "", "domain": "", "origin": "" }
+  ],
+  "peakPerMinute": null,
+  "maxCommitMs": null,
+  "maxReceiptMs": null
+}

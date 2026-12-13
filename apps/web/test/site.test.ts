@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFile, readdir } from 'node:fs/promises';
+import { languages, isLocale } from '../src/language.ts';
+import { evaluate, scenario, shareUrl, sizes } from '../src/lib/scenario.ts';
+import { headlineParts } from '../src/lib/headline.ts';
+import english from '../src/site-locales/en.ts';
+
+test('the equal-power model keeps the original denominator through every outage', () => {
+  for (const total of sizes) {
+    for (let offline = 0; offline <= total; offline++) {
+      const { needed, available, enough } = evaluate(total, offline);
+      assert.equal(needed, Math.floor(2 * total / 3) + 1);
+      assert.equal(available, total - offline);
+      assert.equal(enough, 3 * available > 2 * total);
+    }
+  }
+  assert.equal(evaluate(6, 2).enough, false);
+  assert.equal(evaluate(64, 21).enough, true);
+  assert.equal(evaluate(64, 22).enough, false);
+  assert.throws(() => evaluate(64, -1));
+  assert.throws(() => evaluate(999_999_999, 1));
+});
+
+test('shared scenarios carry only bounded public counts', () => {
+  for (const total of sizes) {
+    const link = shareUrl('https://example.org/local?unrelated=123#old', total, 2);
+    assert.equal(link, 'https://example.org/#quorum/' + total + '/2');
+    assert.deepEqual(scenario(new URL(link).hash), { total, offline: 2 });
+  }
+  for (const value of ['4/5', '5/2', '7/03', '7/-1', '64/2.3', '64/3?x', '6/1/2', '0/0', '7/1%20']) {
+    assert.equal(scenario('#quorum/' + value), undefined);
+  }
+  assert.throws(() => shareUrl('https://example.org', 4, 5));
+});
+
+const load = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('site translations, English templates and GitHub quickstarts cover the same language set', async () => {
+  assert.equal(isLocale('constructor'), false);
+  assert.equal(isLocale('__proto__'), false);
+  assert.equal(isLocale(''), false);
+  const locales = Object.keys(languages);
+  assert.equal(locales.length, 13);
+  const files = await readdir(new URL('../src/site-locales/', import.meta.url));
+  assert.deepEqual(files.sort(), locales.map(key => key + '.ts').sort());
+  const index = await load('../../../docs/i18n/README.md');
+  for (const lang of locales) {
+    const catalog: typeof english = (await import('../src/site-locales/' + lang + '.ts')).default;
+    assert.deepEqual(Object.keys(catalog).sort(), Object.keys(english).sort());
+    for (const value of Object.values(catalog)) assert.ok(value.trim() && !/[<>]/.test(value), lang);
+    assert.ok(isLocale(lang));
+    const parts = headlineParts(lang, catalog.title);
+    assert.ok(parts[1], 'Missing emphasis in ' + lang);
+    assert.equal(parts.join('').replace(/[.。।]$/u, ''), catalog.title, lang);
+    assert.notEqual(catalog.moreOffline, catalog.lessOffline);
+    const link = lang === 'en' ? '../../README.md' : lang + '.md';
+    assert.ok(index.includes('](' + link + ')'));
+    assert.ok((await load('../../../docs/i18n/' + link)).includes('npm ci'));
+  }
+  for (const file of ['../index.html', '../wallet.html', '../src/header.html', '../vite.config.ts']) {
+    const template = await load(file);
+    for (const match of template.matchAll(/data-(?:t|aria)="(\w+)"/g)) assert.ok(Object.hasOwn(english, match[1]), match[1]);
+  }
+});
+
+test('local research figures distinguish durable copies from transfers and recovery from steady traffic', async () => {
+  const report = JSON.parse(await load('../public/research.json'));
+  assert.equal(report.localTCP.hosts, 1);
+  assert.equal(report.localTCP.runs.length, 2);
+  for (const run of report.localTCP.runs) {
+    assert.equal(run.status, 'PASS');
+    assert.equal(run.verifiedStatusResponses, 64);
+    assert.equal(run.tx, 32);
+    assert.equal(run.matchedDurableBlocks, run.validators * run.distinctVerifiedCertificates);
+    assert.equal(run.source, report.separateRecoveryTrial.candidate.commit);
+  }
+  const { before, candidate, history, savingsPercent } = report.separateRecoveryTrial;
+  for (const trial of [before, candidate]) {
+    assert.equal(trial.measuredPayloadBytes, trial.snapshotBodyBytes + trial.p2pInBytes);
+  }
+  assert.equal(history.txOk, 17612);
+  assert.equal((100 * (1 - candidate.measuredPayloadBytes / before.measuredPayloadBytes)).toFixed(4), String(savingsPercent));
+  assert.equal(savingsPercent.toFixed(2), '32.93');
+});
+
+test('the community page names the initiator and distinguishes the plan from current access', async () => {
+  const page = await load('../index.html');
+  const header = await load('../src/header.html');
+  assert.ok(header.includes('href="/#community"'));
+  assert.match(header, />QBCT<\/span>/);
+  assert.match(page, /id="community"[^>]*aria-labelledby="community-title"/);
+  assert.match(page, /href="\/handover\/"/);
+  assert.match(page, /href="\/license.txt"/);
+  assert.match(english.originBody, /Nopecube LLC started Qubitcent/);
+  assert.doesNotMatch(english.originBody, /currently private/);
+  assert.match(english.handoverBody, /will hand over full control/);
+  const plan = await load('../../../docs/community-handover.md');
+  assert.match(plan, /no permanent seat, veto or special access/);
+  for (const lang of Object.keys(languages)) {
+    const labels: typeof english = (await import('../src/site-locales/' + lang + '.ts')).default;
+    for (const name of ['Nopecube LLC', 'Qubitcent', 'MIT']) assert.ok(labels.originBody.includes(name), lang + ' ' + name);
+    assert.ok(labels.handoverBody.includes('Nopecube'), lang);
+  }
+});
+
+test('the handover is a localized document with four proposed steps and separate launch conditions', async () => {
+  const { englishPlan, handover } = await import('../handover.ts');
+  const template = await load('../handover/index.html');
+  const original = englishPlan();
+  assert.match(original.summary, /no permanent seat, veto or special access/);
+  assert.match(original.note, /proposal for public review/);
+  assert.match(original.launch, /cannot convert to mainnet funds/);
+  for (const lang of Object.keys(languages)) {
+    assert.ok(isLocale(lang));
+    const copy: typeof original = lang === 'en' ? original : (await import('../src/handover/' + lang + '.ts')).default;
+    assert.deepEqual(Object.keys(copy).sort(), Object.keys(original).sort());
+    assert.equal(copy.steps.length, 4);
+    const text = Object.values(copy).flat(2);
+    assert.equal(text.length, 20);
+    for (const line of text) assert.ok(line.trim() && !/[<>]|\.txt/.test(line), lang);
+    const page = await handover(template, lang);
+    assert.equal((page.match(/<article id="step-/g) ?? []).length, 4);
+    assert.ok(page.includes('aria-current="page">' + languages[lang]));
+    assert.doesNotMatch(page, /\{\{|undefined|community\.txt/);
+  }
+});
+
+test('every localized dataset identifies the project contributors and its published MIT license', async () => {
+  const { overview, locales } = await import('../discovery.ts');
+  const template = await load('../index.html');
+  const license = await load('../../../LICENSE');
+  assert.match(license, /^MIT License\s+Copyright \(c\) 2026 Qubitcent contributors/);
+  for (const lang of locales) {
+    const html = await overview(template, lang);
+    const sections = [...html.matchAll(/<section[^>]*itemtype="https:\/\/schema\.org\/Dataset"[^>]*>([\s\S]*?)<\/section>/g)];
+    assert.equal(sections.length, 1, lang);
+    const data = sections[0]![1]!;
+    const creator = data.match(/<div itemprop="creator" itemscope itemtype="https:\/\/schema\.org\/Organization"[^>]*>([\s\S]*?)<\/div>/);
+    assert.ok(creator, lang);
+    assert.match(creator[1]!, /itemprop="name" content="Qubitcent contributors"/, lang);
+    assert.match(creator[1]!, /itemprop="url" href="https:\/\/qubitcent\.org\/"/, lang);
+    assert.match(data, /<link itemprop="license" href="https:\/\/qubitcent\.org\/license\.txt">/, lang);
+    assert.match(data, /itemprop="contentUrl" href="\/research\.json"/, lang);
+    assert.match(data, /itemprop="description"[^>]*>[^<]+</, lang);
+  }
+});
+
+test('operator links and preparation status match the public form and the offline evidence workflow', async () => {
+  const page = await load('../index.html');
+  const form = await load('../../../.github/ISSUE_TEMPLATE/testnet-operator.yml');
+  const base = 'https://github.com/nopecube/qubitcent-public';
+  assert.ok(page.includes('href="' + base + '/issues/new?template=testnet-operator.yml"'));
+  assert.ok(form.includes(base + '/security/advisories/new'));
+  assert.match(form, /This issue is public/);
+  assert.doesNotMatch(form, /type: upload/);
+  for (const name of ['testnet-operators', 'testnet-window']) {
+    assert.ok(page.includes('href="' + base + '/blob/main/docs/' + name + '.md"'));
+    const doc = await load('../../../docs/' + name + '.md');
+    for (const match of doc.matchAll(/node (scripts\/testnet-[\w-]+\.ts)/g)) {
+      assert.ok((await load('../../../' + match[1])).length > 0);
+    }
+  }
+  assert.match(english.opIntro, /has not started/);
+  assert.match(english.opLang, /await review/);
+  assert.match(page, /id="operators"[\s\S]+?0 \/ 30<\/dd>/);
+  for (const code of Object.keys(languages)) {
+    const labels = code === 'en' ? english : (await import('../src/site-locales/' + code + '.ts')).default;
+    for (const key of Object.keys(english).filter(k => /^op[A-Z]/.test(k))) assert.ok(labels[key]?.trim(), code + ' ' + key);
+    assert.match(labels.opPlan, /30/);
+    assert.match(labels.opWatch, /64/);
+    assert.match(labels.opWatch, /120/);
+  }
+});

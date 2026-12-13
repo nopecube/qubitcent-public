@@ -1,0 +1,13 @@
+{
+  "name": "@qubitcent/wallet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@qubitcent/core": "0.1.0",
+    "@qubitcent/qce-b": "0.1.0"
+  }
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f9">
+    <meta name="referrer" content="no-referrer">
+    <meta property="og:site_name" content="Qubitcent">
+    <meta property="og:type" content="article">
+    <meta property="og:image" content="https://qubitcent.org/qubitcent.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/mark.svg">
+    <link rel="stylesheet" href="/src/handover.css">
+    <!--discovery-->
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{{skip}}</a>
+    <header class="site-head" id="top">
+      <div class="wrap topbar">
+        <a href="{{home}}" class="wordmark"><img src="/mark.svg" alt="" width="39" height="39">Qubitcent<span class="abbrev" dir="ltr">QBCT</span></a>
+        <div class="head-actions">
+          <details class="choose">
+            <summary aria-label="{{code}} · {{language}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>{{code}}</summary>
+            <div dir="ltr"><!--languages--></div>
+          </details>
+          <a class="action compact" href="{{home}}#community">{{homeLabel}}</a>
+        </div>
+      </div>
+    </header>
+    <main id="main" itemscope itemtype="https://schema.org/Article">
+      <div class="wrap intro">
+        <div>
+          <h1 itemprop="headline">{{title}}</h1>
+          <p itemprop="abstract">{{summary}}</p>
+          <a class="action" href="#plan">{{readPlan}}</a>
+        </div>
+        <figure>
+          <svg aria-hidden="true" viewBox="0 0 660 470" fill="none">
+            <defs>
+              <linearGradient id="copper" x1="0" x2=".72" y2="1">
+                <stop stop-color="#773622"/><stop offset=".2" stop-color="#f95516"/>
+                <stop offset=".41" stop-color="#ff9a56"/><stop offset=".54" stop-color="#e4440b"/>
+                <stop offset=".86" stop-color="#a83413"/><stop offset="1" stop-color="#ff702e"/>
+              </linearGradient>
+              <linearGradient id="carbon" x1="0" x2=".42" y2="1">
+                <stop stop-color="#22282c"/><stop offset=".4" stop-color="#a1a8b1"/>
+                <stop offset=".61" stop-color="#616971"/><stop offset="1" stop-color="#171b20"/>
+              </linearGradient>
+              <linearGradient id="light">
+                <stop stop-color="#ff6627"/><stop offset=".48" stop-color="#fff1bf"/><stop offset="1" stop-color="#ff5514"/>
+              </linearGradient>
+              <radialGradient id="bead" cx=".3" cy=".24" r=".84">
+                <stop stop-color="#fff"/><stop offset=".19" stop-color="#ffc8a4"/><stop offset=".44" stop-color="#ff6622"/>
+                <stop offset=".72" stop-color="#cc370b"/><stop offset=".91" stop-color="#862808"/><stop offset="1" stop-color="#ff996a"/>
+              </radialGradient>
+              <radialGradient id="shadow">
+                <stop stop-color="#21293a" stop-opacity=".16"/><stop offset="1" stop-color="#364352" stop-opacity="0"/>
+              </radialGradient>
+              <g id="terminal">
+                <circle r="15" stroke="#c3c6c9" stroke-width=".9"/>
+                <circle r="10" fill="url(#bead)"/>
+                <path d="M-8 1a8 8 0 0 0 10 6.7" stroke="#ffd4bb" opacity=".7" stroke-width=".7"/>
+              </g>
+            </defs>
+            <ellipse cx="341" cy="440" rx="264" ry="26" fill="url(#shadow)"/>
+            <g transform="translate(437 227) rotate(25.4)" stroke="#939ba2">
+              <ellipse rx="161" ry="196" stroke-dasharray="2 4"/>
+              <ellipse rx="181" ry="216" stroke-width=".7" opacity=".65"/>
+              <ellipse rx="186" ry="221" stroke-width="5" stroke-dasharray=".85 4" opacity=".65"/>
+            </g>
+            <g transform="translate(112 280)" stroke="#acb2b7">
+              <circle r="84" stroke-width="6" stroke-dasharray=".9 5.1"/>
+              <circle r="74" stroke-width=".75"/>
+            </g>
+            <!--wires-->
+            <g transform="translate(112 280)">
+              <circle r="63" fill="url(#carbon)"/>
+              <circle r="59" fill="#1d2328" stroke="#575e65"/>
+              <circle r="53" stroke="#71777d" stroke-width="4" stroke-dasharray=".8 2.2"/>
+              <circle r="48" stroke="#a3aab1" stroke-width=".8"/>
+              <circle r="45" fill="#fafafa" stroke="url(#carbon)" stroke-width="4"/>
+              <image x="-26" y="-26" width="52" height="52" href="/mark.svg"/>
+            </g>
+          </svg>
+          <figcaption dir="ltr"><span>Nopecube LLC</span><span dir="auto">{{community}}</span></figcaption>
+        </figure>
+      </div>
+      <section class="status">
+        <div class="wrap">
+          <h2><time datetime="2026-12-12">{{asOf}}</time></h2>
+          <p>{{status}}</p>
+        </div>
+      </section>
+      <section class="wrap plan" id="plan">
+        <div class="index">
+          <div class="proposal">{{pending}}</div>
+          <h2>{{process}}</h2>
+          <p>{{note}}</p>
+          <nav aria-label="{{process}}"><!--contents--></nav>
+        </div>
+        <div class="steps"><!--steps--></div>
+      </section>
+      <section class="rights">
+        <div class="wrap">
+          <h2>{{rights}}</h2>
+          <div>
+            <p>{{users}}</p>
+            <p>{{launch}}</p>
+            <a href="{{home}}#quorum">{{tryModel}}</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a href="{{home}}" class="wordmark"><img src="/mark.svg" alt="" width="30" height="30">Qubitcent</a>
+      <a href="#top">{{top}}</a>
+    </footer>
+  </body>
+</html>

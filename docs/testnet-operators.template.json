@@ -1,0 +1,16 @@
+{
+  "schema": "qubitcent-testnet-operators/1",
+  "chainId": "",
+  "validators": [
+    {
+      "operator": "",
+      "consensusAddress": "",
+      "votingPower": "",
+      "publicIdentity": "",
+      "controlGroup": "",
+      "failureDomain": "",
+      "identityEvidenceSha256": "",
+      "reviewedBy": ""
+    }
+  ]
+}

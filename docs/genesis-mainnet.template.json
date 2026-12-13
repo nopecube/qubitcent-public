@@ -1,0 +1,11 @@
+{
+  "chainName": "REPLACE_WITH_APPROVED_CHAIN_NAME",
+  "networkProfile": "mainnet",
+  "addressHrp": "qc",
+  "genesisTimeMs": null,
+  "params": {},
+  "genesisSupply": "",
+  "reserve": "",
+  "accounts": [],
+  "validators": []
+}
