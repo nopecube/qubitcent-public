@@ -1,3 +1,4 @@
+import { testnet } from './testnet.ts';
 import { handover } from './handover.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -35,6 +36,9 @@ export default defineConfig(({ command }) => ({
         // Vite development uses inline HMR. Published documents have no inline scripts.
         const policy = common + (isWallet ? wallet : " connect-src 'none';");
         if (command === 'build') html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n    <meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+        if (context.path === '/testnet/index.html' || context.path === '/testnet/') {
+          return command === 'serve' ? testnet(html, 'en') : html;
+        }
         if (context.path === '/handover/index.html' || context.path === '/handover/') {
           return command === 'serve' ? handover(html, 'en') : html;
         }
@@ -80,7 +84,7 @@ export default defineConfig(({ command }) => ({
     generateBundle: {
       order: 'post',
       async handler(_, bundle) {
-        for (const [path, render] of [['index.html', overview], ['handover/index.html', handover]] as const) {
+        for (const [path, render] of [['index.html', overview], ['handover/index.html', handover], ['testnet/index.html', testnet]] as const) {
           const index = bundle[path];
           if (index?.type !== 'asset' || typeof index.source !== 'string') this.error('Missing template ' + path);
           const template = index.source;
@@ -98,6 +102,6 @@ export default defineConfig(({ command }) => ({
   preview: { host: '127.0.0.1', headers },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
+    rollupOptions: { input: { testnet: resolve(root, 'testnet/index.html'), handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
   },
 }));

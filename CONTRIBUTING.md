@@ -1,6 +1,14 @@
 # Contributing to Qubitcent
 
-Start with a reproducible local test, a [translation review](docs/i18n/README.md) or an [operator proposal](docs/testnet-operators.md). The [community handover plan](docs/community-handover.md) describes how contributors will help shape the charter, nominate maintainers and review the transfer from Nopecube LLC.
+Choose a first contribution in the [participation guide](docs/testnet-join.md). The [community handover plan](docs/community-handover.md) describes how contributors will help shape the charter, nominate maintainers and review the transfer from Nopecube LLC.
+
+## Help prepare the public testnet
+
+Validators, read-only observer hosts and independent evidence reviewers can [apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml). Use a public project handle and broad descriptions only. A reviewer can help without operating a server. Never submit keys, registrations, infrastructure identifiers or private contact details in an issue or pull request. Check the [current requirements](docs/testnet-status.md) before making plans. An application grants no vote or access.
+
+## Contribute code, tests or documentation
+
+Fork the [public repository](https://github.com/nopecube/qubitcent-public), create a focused branch from current `main` and open a pull request against that repository's `main`. For a first task, reproduce a [local setup step](README.md#run-it-locally) or add a test for a documented rule. You can propose a correction to the instructions without joining the testnet.
 
 Use a fresh checkout with Node.js 24, bundled OpenSSL 3.5 and Git. Use disposable test accounts only. Keep validator keys, plaintext and encrypted wallet files, node data and private operator evidence outside the source tree.
 

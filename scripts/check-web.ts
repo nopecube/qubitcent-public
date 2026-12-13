@@ -27,10 +27,10 @@ assert.ok(readdirSync(join(dist, 'assets')).some(file => /^sign\.worker-.*\.js$/
 const rootUrl = 'https://qubitcent.org/';
 const sitemap = load('sitemap.xml').toString();
 const languageKeys = Object.keys(languages);
-assert.equal((sitemap.match(/<loc>/g) ?? []).length, 2 * languageKeys.length);
+assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3 * languageKeys.length);
 assert.ok(!sitemap.includes('wallet'));
-assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, 2 * languageKeys.length);
-assert.equal(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])).size, 2 * languageKeys.length);
+assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, 3 * languageKeys.length);
+assert.equal(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])).size, 3 * languageKeys.length);
 assert.ok(load('robots.txt').toString().includes('Sitemap: ' + rootUrl + 'sitemap.xml'));
 assert.ok(load('qubitcent.jpg').length <= 204_800);
 const route = (key: string) => key === 'en' ? '' : key + '/';
@@ -39,11 +39,23 @@ for (const lang of [...languageKeys, 'wallet']) {
   const page = wallet ? 'wallet.html' : route(lang) + 'index.html';
   const html = load(page).toString();
   if (wallet) {
+    assert.ok(html.includes('href="/testnet/" data-join'));
     assert.match(html, /<html lang="en">/);
     assert.ok(html.includes('<meta name="robots" content="noindex">'));
   } else {
     const url = rootUrl + route(lang);
     assert.ok(html.includes('<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'));
+    const joinUrl = url + 'testnet/';
+    const joinPage = load(route(lang) + 'testnet/index.html').toString();
+    assert.ok(html.includes('href="/' + route(lang) + 'testnet/" data-join'));
+    assert.ok(sitemap.includes('<loc>' + joinUrl + '</loc>'));
+    assert.ok(joinPage.includes('rel="canonical" itemprop="url" href="' + joinUrl + '"'));
+    assert.ok(joinPage.includes('property="og:url" content="' + joinUrl + '"'));
+    assert.ok(joinPage.includes('<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'));
+    assert.match(joinPage, /connect-src 'none'/);
+    assert.doesNotMatch(joinPage, /unsafe-inline|unsafe-eval|<script|<style\b|\{\{|undefined|noindex/);
+    assert.ok(joinPage.includes('https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml'));
+    assert.ok(gzipSync(joinPage).length < 10_240);
     const plan = load(route(lang) + 'handover/index.html').toString();
     assert.ok(html.includes('href="/' + route(lang) + 'handover/"'));
     assert.ok(!html.includes('community.txt'));
@@ -66,6 +78,7 @@ for (const lang of [...languageKeys, 'wallet']) {
     assert.ok(html.includes('itemtype="https://schema.org/Dataset"'));
     for (const key of [...languageKeys, 'x-default']) {
       const address = key === 'x-default' ? rootUrl : rootUrl + route(key);
+      assert.ok(joinPage.includes('hreflang="' + key + '" href="' + address + 'testnet/"'));
       assert.ok(plan.includes('hreflang="' + key + '" href="' + address + 'handover/"'));
       assert.ok(html.includes('hreflang="' + key + '" href="' + address + '"'));
     }

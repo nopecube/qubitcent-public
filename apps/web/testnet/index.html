@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f9">
+    <meta name="referrer" content="no-referrer">
+    <meta property="og:site_name" content="Qubitcent">
+    <meta property="og:type" content="article">
+    <meta property="og:image" content="https://qubitcent.org/qubitcent.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/mark.svg">
+    <link rel="stylesheet" href="/src/testnet.css">
+    <!--discovery-->
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{{skip}}</a>
+    <header class="site-head" id="top">
+      <div class="wrap topbar">
+        <a href="{{home}}" class="wordmark"><img src="/mark.svg" alt="" width="39" height="39">Qubitcent<span class="abbrev" dir="ltr">QBCT</span></a>
+        <div class="head-actions">
+          <details class="choose">
+            <summary aria-label="{{code}} · {{language}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>{{code}}</summary>
+            <div dir="ltr"><!--languages--></div>
+          </details>
+          <a class="action compact" href="{{home}}">{{homeLabel}}</a>
+        </div>
+      </div>
+    </header>
+    <main id="main" itemscope itemtype="https://schema.org/Article">
+      <div class="wrap hero">
+        <div>
+          <p class="state">{{open}}</p>
+          <h1 itemprop="headline">{{title}}</h1>
+          <p itemprop="abstract">{{intro}}</p>
+          <div class="actions">
+            <a class="action" href="#roles">{{choose}}</a>
+            <a class="action secondary" href="/wallet.html">{{tryIt}}</a>
+          </div>
+          <p class="note">{{practice}}</p>
+        </div>
+        <section class="snapshot" aria-labelledby="current-state">
+          <svg viewBox="0 0 500 110" aria-hidden="true" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wire">
+                <stop stop-color="#863e25"/><stop offset=".42" stop-color="#ff773c"/>
+                <stop offset=".57" stop-color="#ffd8b4"/><stop offset=".86" stop-color="#ff6521"/><stop offset="1" stop-color="#78331d"/>
+              </linearGradient>
+              <path id="line" d="M-5 67 C98 68 140 8 231 60 S360 118 397 60 S460 0 510 43" fill="none" stroke="url(#wire)" stroke-width="1.1"/>
+              <g id="band"><use href="#line"/><use href="#line" transform="translate(0 4)"/><use href="#line" transform="translate(0 8)"/></g>
+            </defs>
+            <use href="#band"/><use href="#band" transform="translate(0 12)"/><use href="#band" transform="translate(0 24)"/>
+            <g transform="translate(0 138) scale(1 -1)">
+              <use href="#band"/><use href="#band" transform="translate(0 12)"/><use href="#band" transform="translate(0 24)"/>
+            </g>
+          </svg>
+          <h2 id="current-state">{{closed}}</h2>
+          <p>{{asOf}} <time datetime="{{date}}" dir="ltr">{{date}}</time></p>
+          <dl>
+            <div><dt>{{operators}}</dt><dd>{{count}}</dd></div>
+            <div><dt>{{sources}}</dt><dd dir="ltr">{{observers}} / 2</dd></div>
+            <div><dt>{{days}}</dt><dd dir="ltr">{{verified}} / 30</dd></div>
+          </dl>
+          <a href="{{evidence}}">{{record}}</a>
+        </section>
+      </div>
+      <div class="band">
+        <section class="wrap pair" id="roles">
+          <div><h2>{{choose}}</h2><p>{{opLang}}</p></div>
+          <div class="roles">
+            <details open>
+              <summary>{{validator}}</summary>
+              <p>{{validatorDetail}}</p>
+              <a href="#apply">{{propose}}</a>
+            </details>
+            <details>
+              <summary>{{observer}}</summary>
+              <p>{{observerDetail}}</p>
+              <a href="#apply">{{propose}}</a>
+            </details>
+            <details>
+              <summary>{{reviewer}}</summary>
+              <p>{{reviewerDetail}}</p>
+              <a href="#apply">{{propose}}</a>
+            </details>
+            <details>
+              <summary>{{builder}}</summary>
+              <p>{{builderDetail}}</p>
+              <a href="{{repo}}/blob/main/CONTRIBUTING.md">{{contribute}}</a>
+            </details>
+          </div>
+        </section>
+      </div>
+      <section class="wrap pair" id="apply">
+        <h2>{{steps}}</h2>
+        <ol>
+          <li>
+            <h3>{{propose}}</h3><p>{{proposal}}</p>
+            <p class="caution">{{caution}} <a href="{{repo}}/blob/main/SECURITY.md">{{security}}</a></p>
+            <div class="actions">
+              <a class="action" href="{{form}}">{{apply}}</a>
+              <a href="{{repo}}/blob/main/docs/testnet-join.md#example-application">{{example}}</a>
+            </div>
+          </li>
+          <li><h3>{{confirm}}</h3><p>{{review}}</p></li>
+          <li><h3>{{enroll}}</h3><p>{{rehearsal}}</p>
+            <a href="{{repo}}/blob/main/docs/testnet-operators.md">{{opGuide}}</a></li>
+          <li><h3>{{decision}}</h3><p>{{launch}}</p><a href="{{evidence}}">{{record}}</a></li>
+        </ol>
+      </section>
+      <section class="wrap pair" id="study">
+        <h2>{{rules}}</h2>
+        <div>
+          <p>{{power}}</p><p>{{campaign}}</p><p>{{opWatch}}</p>
+          <a href="{{repo}}/blob/main/docs/testnet-window.md">{{opPlan}}</a>
+        </div>
+      </section>
+      <section class="wrap pair" id="local">
+        <h2>{{local}}</h2>
+        <div><p>{{localDetail}}</p>
+          <div class="actions"><a href="{{repo}}#run-it-locally">{{setup}}</a><a href="/wallet.html">{{wallet}}</a></div>
+        </div>
+      </section>
+    </main>
+    <footer><div class="wrap"><a href="{{home}}">Qubitcent</a><a href="{{repo}}">GitHub</a>
+      <a href="/testnet-status.json">JSON</a><a href="{{repo}}/blob/main/SECURITY.md">{{security}}</a></div>
+    </footer>
+  </body>
+</html>

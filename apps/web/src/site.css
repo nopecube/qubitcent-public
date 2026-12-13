@@ -278,7 +278,7 @@ footer a:hover {color:var(--rust)}
 
 /* Dated targets and an empty, 30-day observation scale. */
 #operators {gap:8%;grid-template-columns:minmax(0,4fr) minmax(0,5fr)}
-#operators .action {max-width:100%;white-space:normal}
+#operators .action {max-width:100%;white-space:normal;text-align:center;margin:0 0 12px;margin-inline-end:8px}
 .campaign {color:var(--paper);background:var(--night);padding:clamp(22px,3vw,44px);border-radius:16px}
 .campaign-head {display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;color:var(--copper);font:500 .88rem/1.5 var(--mono)}
 .campaign-head time {color:var(--mist);font-size:.8rem}

@@ -1,0 +1,81 @@
+@import './base.css';
+@import './choose.css';
+
+body {overflow-wrap:anywhere}
+h1,h2,h3,dl,dd,ol,p {margin:0}
+h1,h2,h3 {line-height:1.08;letter-spacing:-.054em;font-weight:590;text-wrap:balance}
+h1 {font-size:clamp(50px,6.6vw,96px);font-weight:620;line-height:.99;letter-spacing:-.072em;margin-inline-start:-.04em}
+h2 {font-size:clamp(36px,4vw,60px)}
+h3,.roles summary {font-size:clamp(22px,2vw,32px);font-weight:590;line-height:1.23;letter-spacing:-.034em}
+p {font-size:clamp(17px,1.3vw,19px);color:var(--muted);line-height:1.6;text-wrap:pretty}
+p+p,h2+p,h3+p {margin-top:16px}
+a {text-underline-offset:.23em;font-weight:570}
+main a:not(.action):hover,footer a:hover {color:var(--rust)}
+.actions {display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;margin-top:24px}
+.actions .action {text-align:center}
+.hero,.pair {display:grid;gap:8%;align-items:start;padding-block:clamp(64px,6.5vw,100px)}
+.hero {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}
+.hero h1+p {font-size:clamp(18px,1.48vw,22px);margin-block:24px 28px;max-width:47ch;line-height:1.5}
+.hero .note {font-size:15px;margin-top:20px;max-width:53ch}
+.state {font-size:16px;color:var(--rust);font-weight:630;display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.state::before {content:'';height:2px;width:36px;background:var(--hot)}
+.snapshot {background:var(--night);color:white;padding:clamp(24px,3.2vw,48px);border-radius:20px;overflow:hidden}
+.snapshot svg {display:block;margin:-24px -15% 20px;width:130%;height:clamp(75px,7.5vw,120px)}
+.snapshot h2 {font-size:clamp(26px,2.4vw,36px);letter-spacing:-.037em}
+.snapshot p {color:var(--mist);font-size:15px;margin-top:8px}
+.snapshot time {display:inline-block;font:14px var(--mono);margin-inline-start:.2em}
+.snapshot dl {margin-block:24px}
+.snapshot dl div {display:flex;gap:16px;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding-block:14px}
+.snapshot dl div:last-child {border-bottom:1px solid var(--rule)}
+.snapshot dt {color:#d8dbdf}
+.snapshot dd {font:500 clamp(18px,1.6vw,24px)/1.45 var(--mono);white-space:nowrap}
+.snapshot a,main .snapshot a:not(.action):hover {color:var(--copper)}
+.snapshot a:hover {text-decoration-thickness:2px}
+.snapshot :focus-visible {outline-color:#ffdcce}
+.band {background:white;border-block:1px solid var(--line)}
+.pair {grid-template-columns:minmax(0,35fr) minmax(0,57fr)}
+.pair+.pair {border-top:1px solid var(--line)}
+.roles details {border-block-end:1px solid var(--line)}
+.roles summary {display:flex;align-items:center;justify-content:space-between;gap:18px;list-style:none;padding:23px 0}
+.roles summary::-webkit-details-marker {display:none}
+.roles summary::after {content:'+';font:400 28px/1 var(--mono);color:var(--rust)}
+.roles details[open] summary::after {content:'−'}
+.roles summary:hover {color:var(--rust)}
+.roles details:first-child {border-top:1px solid var(--line)}
+.roles details[open] {padding-bottom:20px}
+.pair p+a {display:inline-block;margin-top:12px;padding-block:8px}
+ol {list-style:none;padding:0;counter-reset:step}
+li {counter-increment:step;position:relative;padding-inline-start:clamp(40px,4vw,64px)}
+li::before {content:counter(step,decimal-leading-zero);font:500 16px/1.6 var(--mono);color:var(--rust);position:absolute;inset-inline-start:0;top:3px}
+li+li {border-top:1px solid var(--line);padding-top:32px;margin-top:32px}
+li+li::before {top:35px}
+.caution {font-size:16px;color:#5b351e;border-inline-start:3px solid var(--hot);padding-inline-start:18px}
+footer {background:white;border-top:1px solid var(--line)}
+footer .wrap {display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:28px}
+footer a {padding-block:10px}
+footer a:first-child {margin-inline-end:auto}
+:root:is(:lang(ar),:lang(hi)) h2,:root:is(:lang(ar),:lang(hi)) h3 {line-height:1.5;letter-spacing:normal}
+:root:not(:lang(en)) h1 {font-size:clamp(39px,5.1vw,77px);line-height:1.1}
+@media(max-width:950px) {
+  .hero,.pair {grid-template-columns:1fr;gap:36px;max-width:720px;padding-block:52px}
+  .hero h1+p,.hero .note {max-width:none}
+  .snapshot svg {height:84px}
+}
+@media(max-width:560px) {
+  .site-head .choose {position:static}
+  .choose summary {font-size:0;gap:0;padding:10px}
+  .choose>div {left:auto;right:0;transform:none;top:calc(100% - 5px)}
+  :root[dir=rtl] .choose>div {left:0;right:auto}
+  .head-actions {gap:2px}
+  .topbar .action.compact {max-width:34vw;padding:7px 11px}
+  .hero {padding-top:36px}
+  .hero .actions {gap:12px}
+  .hero .actions a {padding-inline:17px}
+  li {padding-inline-start:0}
+  li::before,li+li::before {position:static;display:block;margin-bottom:6px}
+  .snapshot dt {font-size:15px}
+}
+@media(max-width:380px) {
+  .topbar .action.compact {max-width:29vw}
+  .snapshot {padding:20px}
+}

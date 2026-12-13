@@ -57,6 +57,7 @@ export async function overview(template: string, lang: Locale) {
     .replace('lang="en"', 'lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"')
     .replace('<!--traffic-bars-->', trafficBars(labels))
     .replace('<!--discovery-->', metaLinks(lang, '', 'Qubitcent — ' + labels.title, labels.a0, labels.intro))
+    .replaceAll('href="/testnet/"', 'href="' + homePath(lang) + 'testnet/"')
     .replace('href="/handover/"', 'href="' + homePath(lang) + 'handover/"')
     .replace(/href="\/(?=["#])/g, 'href="' + homePath(lang))
     .replace('>EN</span>', '>' + lang.slice(0, 2).toUpperCase() + '</span>');
@@ -66,5 +67,5 @@ export async function overview(template: string, lang: Locale) {
 // Only update this date for material changes to the public pages, never on each build.
 const pageRevision = '2026-12-13';
 export const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  locales.flatMap(lang => ['', 'handover/'].map(path => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + pageRevision + '</lastmod></url>')).join('\n') + '\n</urlset>\n';
+  locales.flatMap(lang => ['', 'handover/', 'testnet/'].map(path => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + pageRevision + '</lastmod></url>')).join('\n') + '\n</urlset>\n';
 export { locales, homePath };

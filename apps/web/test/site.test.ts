@@ -172,3 +172,44 @@ test('operator links and preparation status match the public form and the offlin
     assert.match(labels.opWatch, /120/);
   }
 });
+
+test('participation is available in every language before there is a network to connect to', async () => {
+  const { testnet } = await import('../testnet.ts');
+  const original = (await import('../src/testnet/en.ts')).default;
+  const template = await load('../testnet/index.html');
+  const docs = await load('../../../docs/testnet-join.md');
+  const form = await load('../../../.github/ISSUE_TEMPLATE/testnet-operator.yml');
+  assert.match(docs, /^### Example application$/m);
+  for (const role of ['Validator', 'Independent read-only observer', 'Evidence reviewer']) {
+    assert.ok(form.includes('- ' + role) && docs.includes('**' + role + '**'));
+  }
+  for (const code of Object.keys(languages)) {
+    assert.ok(isLocale(code));
+    const copy: typeof original = (await import('../src/testnet/' + code + '.ts')).default;
+    assert.deepEqual(Object.keys(copy).sort(), Object.keys(original).sort());
+    const page = await testnet(template, code);
+    for (const value of Object.values(copy)) assert.ok(value.trim() && !/[<>]/.test(value), code);
+    assert.ok(page.includes(copy.open) && page.includes(copy.closed), code);
+    assert.equal((page.match(/href="#apply"/g) ?? []).length, 3);
+    assert.ok(page.includes('docs/testnet-join.md#example-application'));
+    assert.ok(page.includes('href="/wallet.html"'));
+    assert.ok(page.includes('blob/main/SECURITY.md'));
+    assert.doesNotMatch(page, /<form|<input|<script|localhost|127\.0\.0\.1/);
+    assert.match(page, /0 \/ 30<\/dd>/);
+    assert.match(page, /0 \/ 2<\/dd>/);
+  }
+});
+
+test('the recruitment snapshot cannot advertise a connection, real value or a running study', async () => {
+  const { preparation } = await import('../testnet.ts');
+  const status = preparation(await load('../public/testnet-status.json'));
+  const report = await load('../../../docs/testnet-status.md');
+  assert.ok(report.includes(status.independentOperators + ' independent operators'));
+  assert.ok(report.includes(status.approvedValidatorKeys + ' approved validator keys'));
+  assert.ok(report.includes(status.verifiedHttpsSources + ' of 2 verified'));
+  for (const patch of [
+    { applications: 'closed' }, { publicConnections: 'open' }, { endpoints: ['https://example.org'] },
+    { realValue: true }, { verifiedPublicDays: 1 }, { openingDecision: 'approved' }, { publicChainId: 'candidate' },
+    { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: true },
+  ]) assert.throws(() => preparation(JSON.stringify({ ...status, ...patch })));
+});

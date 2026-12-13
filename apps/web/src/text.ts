@@ -37,6 +37,9 @@ function render(lang: Locale, strings: Strings) {
   if (import.meta.env.PROD) document.querySelectorAll<HTMLAnchorElement>('.site-head a').forEach(link => {
     if (link.pathname !== '/wallet.html') link.href = path + link.hash;
   });
+  if (import.meta.env.PROD) document.querySelectorAll<HTMLAnchorElement>('a[data-join]').forEach(link => {
+    link.href = path + 'testnet/';
+  });
   if (!wallet && import.meta.env.PROD) {
     if (location.pathname !== path) history.replaceState(history.state, '', path + location.search + location.hash);
     document.querySelector<HTMLAnchorElement>('#handover')!.href = path + 'handover/';

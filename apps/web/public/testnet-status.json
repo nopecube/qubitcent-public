@@ -1,0 +1,15 @@
+{
+  "reviewed": "2026-12-13",
+  "applications": "open",
+  "publicConnections": "closed",
+  "confidentialReportingVerified": false,
+  "independentOperators": 0,
+  "approvedValidatorKeys": 0,
+  "verifiedHttpsSources": 0,
+  "verifiedPublicDays": 0,
+  "publicChainId": null,
+  "endpoints": [],
+  "openingDecision": null,
+  "realValue": false,
+  "evidence": "https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-status.md"
+}

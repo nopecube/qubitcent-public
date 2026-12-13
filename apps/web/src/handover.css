@@ -1,19 +1,9 @@
 @import './base.css';
+@import './choose.css';
 
 body {overflow-wrap:anywhere}
 h1,h2,h3,p,figure {margin:0}
 a {text-underline-offset:.24em}
-.site-head .choose {position:relative;color:var(--ink)}
-.choose summary {display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;padding:5px;list-style:none;font-size:14px;font-weight:580}
-.choose summary::-webkit-details-marker {display:none}
-.choose summary svg {fill:none;stroke:currentColor;stroke-width:1.55}
-.choose summary:hover,.choose[open] summary {color:var(--rust)}
-.site-head .choose :focus-visible {outline-color:#196fb6}
-.choose>div {position:absolute;top:100%;left:50%;transform:translateX(-50%);display:grid;background:#fff;border:1px solid var(--line);box-shadow:0 12px 40px #10161c15;border-radius:14px;padding:8px;max-height:min(70vh,680px);overflow:auto}
-.choose a {display:grid;place-items:center;min-width:155px;min-height:44px;padding:8px 14px;border-radius:7px;font-size:15px;line-height:1.4}
-.choose a:hover,.choose a[aria-current] {background:#fff0e8;color:#9d310c}
-.choose a[aria-current] {font-weight:670}
-
 .intro,.status>.wrap,.plan,.rights>.wrap {display:grid;grid-template-columns:minmax(0,36fr) minmax(0,56fr);column-gap:8%;align-items:start}
 .intro {grid-template-columns:minmax(0,46fr) minmax(0,51fr);column-gap:3%;align-items:center;padding-block:clamp(64px,7.6vw,118px)}
 h1,h2,h3 {text-wrap:balance;letter-spacing:-.052em;font-weight:590;line-height:1.07}

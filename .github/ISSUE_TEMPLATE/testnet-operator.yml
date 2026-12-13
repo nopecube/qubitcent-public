@@ -1,14 +1,17 @@
-name: Propose a testnet operator
-description: Offer independent validation, observation or review for a future 30-day rehearsal.
-title: "[Testnet] Operator proposal — "
+name: Join the testnet effort
+description: Offer to run a validator, host a read-only observer or review evidence.
+title: "[Testnet] "
 body:
   - type: markdown
     attributes:
       value: |
-        **This issue is public.** Use an organization profile and broad categories only.
-        Never attach files, addresses, keys, infrastructure identifiers, private contact details or logs.
-        Report security concerns through the [private channel](https://github.com/nopecube/qubitcent-public/security/advisories/new).
-        This is a proposal for review. It grants no vote, reward, allocation or access.
+        **This issue is public.** Add your role and public project handle to the title.
+        Read the [sample application and review steps](https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-join.md).
+        Applications are open. Public connections are closed. Applying grants no vote, reward, allocation or access.
+
+        Never post personal details, keys, addresses, credentials, registrations, server identifiers, logs or attachments.
+        Keep security concerns out of this form. [Private reporting](https://github.com/nopecube/qubitcent-public/security/advisories/new)
+        remains unverified. If delivery fails, request confidential contact without describing the concern.
   - type: dropdown
     id: role
     attributes:
@@ -23,21 +26,24 @@ body:
     id: identity
     attributes:
       label: Public organization profile or project handle
-      description: Give a public reference that another reviewer can verify independently.
+      description: Use a public reference that a reviewer can check. A project handle is enough to start.
+      placeholder: Example Research Group
     validations:
       required: true
   - type: textarea
     id: independence
     attributes:
       label: Shared control and outage dependencies
-      description: Describe common management, recovery teams, hosting and network dependencies at a high level. Mark unknowns explicitly.
+      description: Summarize shared management, recovery teams, hosting and network dependencies. Reviewers should declare affiliations or conflicts. Mark unknowns explicitly.
+      placeholder: Our own admins manage recovery. We share a hosting provider with another applicant. Power dependencies are unknown.
     validations:
       required: true
   - type: textarea
     id: capacity
     attributes:
       label: Capacity and availability in UTC
-      description: Describe resources, staffed rehearsal availability, coverage for 30 days and any limitations.
+      description: Describe your resources or review skills, availability for a staffed rehearsal, coverage during 30 days and any limits. Part-time reviewers are welcome.
+      placeholder: I can compare receipts with archived blocks on Saturdays from 08:00 to 12:00 UTC. I cannot cover weekdays.
     validations:
       required: true
   - type: checkboxes
@@ -47,7 +53,7 @@ body:
       options:
         - label: I understand that balances are synthetic, resets are possible and there is no conversion or financial entitlement.
           required: true
-        - label: I will disclose shared control, use only test keys and independently verify the agreed chain before participating.
+        - label: I will disclose shared control and conflicts. If operating a node, I will use only test keys and independently verify the agreed chain.
           required: true
         - label: I have removed personal information and private operational details.
           required: true

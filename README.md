@@ -7,7 +7,7 @@
 | Stage | Availability | What you can do |
 | --- | --- | --- |
 | Local devnet | Available | Use four loopback validators, synthetic balances and disposable keys. |
-| Public testnet | In preparation | Review the [observer guide](docs/observer.md) and [release criteria](docs/launch.md). No public endpoints have been announced. |
+| Public testnet | Applications open · connections closed | [Offer to validate, observe or review](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml). No public endpoints have been announced. |
 | Mainnet | On hold | Review a candidate genesis offline. The browser wallet is read-only on mainnet. |
 
 **No sale, deposits or real funds.** Test units have no monetary value. The project has no approved production allocation, signed genesis or independently verified operator roster. See the [payment accounting review](docs/audits/2026-12-13-accounting.md), [release review](docs/audits/2026-12-12-release-review.md), [decision register](docs/deviations.md) and [mainnet requirements](docs/genesis-mainnet.md).
@@ -16,7 +16,11 @@ Nopecube LLC started Qubitcent and will transfer full stewardship to the communi
 
 ## Join the public testnet effort
 
-**Preparation · 0 of 30 days verified.** [Propose an operator](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) using a public organization profile. Read the [operator guide](docs/testnet-operators.md), [observer guide](docs/observer.md) and [30-day evidence plan](docs/testnet-window.md). The [readiness record](docs/testnet-status.md) explains what is still missing. No one needs to send money or private keys. A proposal does not assign voting power.
+**Applications are open. Public connections are closed.** Start at [qubitcent.org/testnet](https://qubitcent.org/testnet/) or read the [participation guide](docs/testnet-join.md) for the roles, a sample application and what happens next.
+
+- **Offer infrastructure or independent review.** [Apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) with a public project handle, shared dependencies and availability in UTC. The issue is public. Keep personal details, keys, registration files and logs out of it.
+- **Try a payment or contribute without a server.** Use the [practice wallet](#try-the-wallet-without-setup), [run a local network](#run-it-locally) or [contribute a test or translation review](CONTRIBUTING.md).
+- **Check progress.** The [readiness record](docs/testnet-status.md) shows what still needs independent confirmation. A staffed rehearsal and signed decision must precede public access. The [30-day study](docs/testnet-window.md) has **0 of 30 days verified**. Applications grant no voting power or rewards.
 
 English is the reference for this research release. All 12 [translations](docs/i18n/README.md) await independent review of payment terminology. Historical commit identifiers refer to earlier development records. Public source starts with a clean snapshot.
 
@@ -26,11 +30,19 @@ Open the [practice wallet](https://qubitcent.org/wallet.html). Start with 10 sim
 
 ## Run it locally
 
-Use Git and Node.js 24 with bundled OpenSSL 3.5. The reference Mac build uses Node.js 24.22.2 and OpenSSL 3.5.9. Use a fresh checkout and an empty devnet directory.
+Use Git and Node.js 24 with bundled OpenSSL 3.5. The reference Mac build uses Node.js 24.22.2 and OpenSSL 3.5.9. To reproduce the [research release](https://github.com/nopecube/qubitcent-public/releases/tag/v0.1.0-research.1), start with a fresh Git checkout. Compare the printed commit with the [release record](docs/testnet-status.md#research-release) before installing.
 
 ```sh
+git clone --branch v0.1.0-research.1 https://github.com/nopecube/qubitcent-public.git
+cd qubitcent-public
+git rev-parse HEAD
 node --version
 node -p "process.versions.openssl"
+```
+
+Run the checks in the checkout and start the four local validators with an empty devnet directory. The public-files check reads the Git index.
+
+```sh
 npm ci
 npm run check:public-files
 npm run typecheck
@@ -41,7 +53,9 @@ npm run devnet:init
 npm run devnet:start
 ```
 
-In a second terminal run `npm run web:dev` and open the printed loopback URL. The homepage explains the protocol and offers a shareable, equal-vote outage model. **Test wallet** opens `/wallet.html`. The [language menu](docs/i18n/README.md) defaults to English. For translated CLI help, try `node packages/cli/src/main.ts --lang es --help`.
+In a second terminal in the same checkout, run `npm run web:dev` and open the printed loopback URL. Choose **Test wallet** → **Use my local network** after the first block. Compare the two local nodes and choose **Check and pin** if the details match. Keep these services on your own computer. Local blocks do not count toward public test days.
+
+The [language menu](docs/i18n/README.md) defaults to English. For translated CLI help, try `node packages/cli/src/main.ts --lang es --help`.
 
 The first command for the devnet generates genesis, validators and synthetic test accounts under `devnet/`. Its plaintext JSON files under `devnet/wallets/` are for local tests only. The browser restore form accepts encrypted pairs. Never publish keys, node data or password material. Stop the launcher with Ctrl+C.
 
