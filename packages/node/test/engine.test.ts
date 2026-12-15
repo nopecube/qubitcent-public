@@ -64,6 +64,7 @@ import {
 } from '../src/index.ts';
 import type { Clock, EngineConfig, EngineHalt, EngineStep, NetworkFilter, P2PMessage, StoredBlock, Transport } from '../src/index.ts';
 import { VOTE_PAGE_SIZE } from '../src/p2p/messages.ts';
+import { systemClock } from '../src/consensus/clock.ts';
 import { PrecommitVerifier } from '../src/consensus/precommit-verifier.ts';
 import { initialVotePageStart, rotatingProbePeers } from '../src/consensus/round-exchange.ts';
 import { policyOf } from '../../core/test/fixtures.ts';
@@ -1554,8 +1555,21 @@ test('a proposer reaches non-neighbor validators by proposal relay over a line',
       forwarded = m.proposal;
     }
   });
-  await withCluster({ run: allBut(), config: { ...fx.config, proposeMs: Math.max(10_000, 2 * fx.config.proposeMs) }, filter }, async (c) => {
+  // This fixture tests H1 relay without BlockSync. Its genesis is historical, so use real
+  // elapsed time from genesis to keep H2 idle while a late neighbor finishes round zero.
+  const start = performance.now();
+  const clock = { ...systemClock, now: () => GENESIS_TIME_MS + Math.floor(performance.now() - start) };
+  const config = {
+    proposeMs: Math.max(10_000, 2 * fx.config.proposeMs),
+    createEmptyBlocks: false,
+    emptyBlockIntervalMs: ENGINE_TEST.timeout,
+  };
+  await withCluster({ run: allBut(), clock, config, filter }, async (c) => {
     await assertRoundZeroCommit(c);
+    for (const n of c.running()) {
+      assert.equal(n.run.blocks.length, 1, `${n.id} stored only the relayed block`);
+      assert.equal(n.run.engine.state().step, 'NEW_HEIGHT', `${n.id} is idle after the relay`);
+    }
     assert.ok(forwarded);
     assert.deepEqual(forwarded, c.log.proposal(order[0]!, 1n, 0));
   });
