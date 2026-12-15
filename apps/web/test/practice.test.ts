@@ -11,7 +11,8 @@ test('practice charges one simulated fee only after review and never repeats on 
   assert.equal(review.balance, initialBalance);
   assert.deepEqual(practiceStep(review, { type: 'back' }), startPractice);
   const done = practiceStep(review, { type: 'confirm' });
-  assert.equal(done.balance, parseAmount('8.95'));
+  assert.equal(practiceFee, 507920n);
+  assert.equal(done.balance, parseAmount('8.9949208'));
   assert.equal(practiceStep(done, { type: 'confirm' }), done);
   assert.equal(practiceStep(done, { type: 'back' }), done);
   const again = practiceStep(done, { type: 'another' });
@@ -20,13 +21,13 @@ test('practice charges one simulated fee only after review and never repeats on 
 });
 
 test('practice validates the exact fee boundary and cannot create funds', () => {
-  for (const raw of ['', '0', '-2', '10', '9.95000001', '0.000000001', '1e2', '0x2', '1,000', '9'.repeat(33)]) {
+  for (const raw of ['', '0', '-2', '10', '9.99492081', '0.000000001', '1e2', '0x2', '1,000', '9'.repeat(33)]) {
     assert.equal(practiceQuote(initialBalance, draft(raw)), null);
     assert.equal(practiceStep(startPractice, { type: 'review', draft: draft(raw) }), startPractice);
   }
   assert.equal(practiceQuote(initialBalance + 1n, draft('1')), null);
   assert.equal(practiceQuote(practiceFee + 1n, draft('0.00000001'))?.after, 0n);
-  const review = practiceStep(startPractice, { type: 'review', draft: draft('9.95') });
+  const review = practiceStep(startPractice, { type: 'review', draft: draft('9.9949208') });
   const done = practiceStep(review, { type: 'confirm' });
   assert.equal(done.balance, 0n);
   assert.equal(practiceStep(done, { type: 'another' }), done);

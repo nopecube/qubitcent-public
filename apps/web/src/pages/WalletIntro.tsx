@@ -1,10 +1,15 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { formatAmount, parseAmount } from '@qubitcent/wallet';
 import { emptyDraft, updateDraft } from '../lib/wallet-text.ts';
 import type { Translate } from '../lib/wallet-text.ts';
 import { initialBalance, practiceFee, practiceQuote, practiceStep, startPractice } from '../lib/practice.ts';
 
 const amounts = ['1', '2', '5'].map(value => parseAmount(value));
+const TransferTrace = lazy(() => import('./TransferTrace.tsx').catch(() => ({
+  default: ({ t, onCancel }: { t: Translate; onCancel: () => void }) => <div className="w-trace">
+    <p role="alert">{t('flowFailure')}</p><button onClick={onCancel}>{t('cancel')}</button>
+  </div>,
+})));
 
 function BalanceArc({ total }: { total: bigint }) {
   const extent = total * 10_000n / initialBalance;
@@ -35,17 +40,20 @@ export function WalletIntro({ t }: { t: Translate }) {
   const [state, dispatch] = useReducer(practiceStep, startPractice);
   const [draft, setDraft] = useState(() => updateDraft(emptyDraft, '1', t));
   const [invalid, setInvalid] = useState(false);
+  const [tracing, setTracing] = useState(false);
+  const settle = useCallback(() => dispatch({ type: 'confirm' }), []);
   const title = useRef<HTMLHeadingElement>(null);
   const step = state.step;
   const previous = useRef(step);
   useEffect(() => {
-    if (previous.current !== step) title.current?.focus();
+    if (previous.current !== step && step !== 'done') title.current?.focus();
     previous.current = step;
   }, [step]);
   const quote = step === 'edit' ? practiceQuote(state.balance, draft) : state.quote;
   const text = (amount: bigint) => <bdi dir="ltr">{t.amount(amount)} tQC</bdi>;
   const phase = step === 'edit' ? 1 : step === 'review' ? 2 : 3;
   function restart(reset: boolean) {
+    setTracing(false);
     const available = reset ? initialBalance : state.balance;
     const suggested = available < amounts[0] + practiceFee ? available - practiceFee : amounts[0];
     setDraft(updateDraft(emptyDraft, formatAmount(suggested).replace('.', t.decimal), t));
@@ -53,7 +61,11 @@ export function WalletIntro({ t }: { t: Translate }) {
     dispatch({ type: reset ? 'reset' : 'another' });
   }
   return <div className="w-start w-practice" id="simulation">
-    <section className="w-example" aria-labelledby="example-title">
+    {tracing && step !== 'edit' && <Suspense fallback={<p role="status">{t('flowEncode')}</p>}>
+      <TransferTrace quote={state.quote} t={t} settled={step === 'done'} onSettle={settle}
+        onCancel={() => { setTracing(false); requestAnimationFrame(() => title.current?.focus()); }} />
+    </Suspense>}
+    <section className="w-example" aria-labelledby="example-title" hidden={tracing && step === 'review'}>
       <h2 id="example-title">{t('demoTitle')}</h2>
       <div className="w-result">
         <BalanceArc total={state.balance} />
@@ -75,7 +87,7 @@ export function WalletIntro({ t }: { t: Translate }) {
       </div>
       <p>{t('demoInfo')}</p>
     </section>
-    <section className="w-paths" aria-labelledby="practice-heading">
+    <section className="w-paths" aria-labelledby="practice-heading" hidden={tracing && step === 'review'}>
       <div>
         <div className="w-phase" aria-hidden="true">
           <bdi dir="ltr">0{phase} / 03</bdi>
@@ -122,7 +134,7 @@ export function WalletIntro({ t }: { t: Translate }) {
           <div><dt>{t('demoAfter')}</dt><dd>{text(state.quote.after)}</dd></div>
         </dl>
         {step === 'review' ? <div className="w-practice-actions">
-          <button id="practice-confirm" onClick={() => dispatch({ type: 'confirm' })}>{t('demoConfirm')}</button>
+          <button id="practice-confirm" onClick={() => setTracing(true)}>{t('demoConfirm')}</button>
           <button id="practice-back" className="w-secondary" onClick={() => dispatch({ type: 'back' })}>{t('demoBack')}</button>
         </div> : <>
           <div className="w-practice-actions">

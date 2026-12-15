@@ -1,10 +1,17 @@
-// A disposable teaching example. No signing, network, storage or wallet-session dependencies.
+// Quote only. The dedicated worker verifies the actual wire fee before a balance can change.
+import { DEFAULT_PARAMS, QC_SUITE_1, txFee } from '@qubitcent/core';
 import { parseAmount } from '@qubitcent/wallet';
 import { parseDraft } from './wallet-text.ts';
 import type { emptyDraft } from './wallet-text.ts';
 
 export const initialBalance = parseAmount('10');
-export const practiceFee = parseAmount('0.05');
+// Fixed-width QCE-1 transfer, two existing accounts, known policy, no reveal.
+const sender = new Uint8Array(48);
+export const practiceBytes = 192 + 64 + QC_SUITE_1.sigPackageLen + 1;
+export const practiceFee = txFee(DEFAULT_PARAMS, {
+  bytes: practiceBytes, suite: QC_SUITE_1, sender, recipientIsNew: false,
+  body: { type: 'TRANSFER', recipient: new Uint8Array(48).fill(1), amount: 1n },
+});
 
 export function practiceQuote(balance: bigint, draft: typeof emptyDraft) {
   if (balance < 0n || balance > initialBalance || draft.raw.length > 32) return null;

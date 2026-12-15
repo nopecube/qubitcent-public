@@ -29,11 +29,12 @@ English is the reference for this research release. All 12 [translations](docs/i
 
 Open the [payment simulation](https://qubitcent.org/wallet.html). Imagine Alex covered the café bill and your share is **2 tQC**. Leave the network settings blank. No real money changes hands.
 
-1. Choose **2 tQC** from the starting balance of **10 tQC**. Select **Review the simulation** to check the share for Alex and the separate **0.05 tQC** example fee. The preview leaves the balance unchanged.
-2. Select **Simulate the transfer**. The balance in this tab falls by **2.05 tQC** to **7.95 tQC**. Reload to reset it.
-3. Try **10 tQC**. The wallet rejects that amount because the balance must cover the fee too.
+1. Choose **2 tQC** and select **Review the simulation**. Your **10 tQC** test balance stays unchanged. The protocol fee for this example is **0.0050792 tQC**, leaving a maximum share of **9.9949208 tQC**.
+2. Select **Simulate the transfer**. Your browser creates temporary test keys, signs the transfer twice using different post-quantum algorithms and checks both signatures. It applies the transfer to an isolated ledger and verifies that a duplicate would be rejected. Your keys are never used and nothing is broadcast.
+3. Try the **simulated votes**. Take two of the four equally weighted validators offline before they vote. Two votes leave the model paused. Reconnect one to reach the three votes needed for the same block. Your remaining test balance is **7.9949208 tQC**.
+4. Choose **Replay animation** to watch the same proof again without another deduction. Reload to reset the exercise.
 
-The example fee is fixed for this exercise. The simulation creates no keys, signs nothing and sends no payment. To see how a connected test wallet verifies a payment, follow [Verify a chain and test a wallet](#verify-a-chain-and-test-a-wallet).
+See [how the local checks and fee work](docs/web.md#payment-simulation) or [verify a payment on a connected test network](#verify-a-chain-and-test-a-wallet).
 
 ## Run it locally
 

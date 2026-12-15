@@ -235,6 +235,7 @@
 .wallet-shell .w-practice .w-example p { max-width: 40ch; margin-inline: auto; }
 .wallet-shell .w-practice .w-readout dd[data-long=true] { font-size: clamp(16px, 6cqi, 24px); }
 .wallet-shell .w-practice { row-gap: var(--wallet-gap); }
+.wallet-shell .w-practice > [hidden] { display: none; }
 .wallet-shell .w-practice .w-paths h2 { font-size: clamp(30px, 3vw, 46px); scroll-margin-top: 24px; }
 .wallet-shell .w-phase { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .wallet-shell .w-phase bdi { color: var(--rust); font: 600 13px var(--mono); margin-inline-end: 6px; }

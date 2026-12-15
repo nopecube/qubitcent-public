@@ -9,7 +9,7 @@
 | I want to… | Start here | What I would do |
 | --- | --- | --- |
 | Share an idea | [Qubitcent on Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0) | Suggest how to assess operator independence or what to measure on a home node. Replies are public. Leave out private information and [security reports](../SECURITY.md). |
-| Test the payment simulation | [Open the practice wallet](https://qubitcent.org/wallet.html) | Split a café bill with Alex. From 10 tQC, a 2 tQC share plus the 0.05 tQC example fee leaves 7.95 tQC. No network setup, real money or payment is involved. [Walk through the example](../README.md#try-the-wallet-without-setup). |
+| Test the payment simulation | [Open the practice wallet](https://qubitcent.org/wallet.html) | Split a café bill with Alex. From 10 tQC, a 2 tQC share plus the 0.0050792 tQC fee leaves 7.9949208 tQC. Your browser signs locally with temporary test keys. Validator votes are simulated. No payment is broadcast. [Walk through the example](../README.md#try-the-wallet-without-setup). |
 | Run a local network | [Local setup](../README.md#run-it-locally) | Run four validators on one computer and compare two local sources in the wallet. |
 | Operate a validator | Apply as **Validator** | Document who controls signing and recovery. Join a staffed reset, monitor the node and report outages. |
 | Host a public data source | Apply as **Independent read-only observer** | Serve read-only HTTPS data, document limits and freshness, and compare blocks and receipts with another team. This role has no vote. |
