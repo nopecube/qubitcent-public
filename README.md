@@ -20,14 +20,20 @@ Nopecube LLC started Qubitcent and will transfer full stewardship to the communi
 
 - **Share an idea.** [Join the Qubitcent discussion on Bitcointalk](https://bitcointalk.org/index.php?topic=5602770.0). How would you verify operator independence? Which bandwidth or storage figures would help you decide whether to run a node at home? Replies are public. Keep private data and [security concerns](SECURITY.md) off the forum.
 - **Offer infrastructure or independent review.** [Apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) with a public project handle, shared dependencies and availability in UTC. The issue is public. Keep personal details, keys, registration files and logs out of it.
-- **Try a payment or contribute without a server.** Use the [practice wallet](#try-the-wallet-without-setup), [run a local network](#run-it-locally) or [contribute a test or translation review](CONTRIBUTING.md).
+- **Explore without a server.** [Test the payment simulation](#try-the-wallet-without-setup), [run a local network](#run-it-locally) or [contribute a test or translation review](CONTRIBUTING.md).
 - **Check progress.** The [readiness record](docs/testnet-status.md) shows what still needs independent confirmation. A staffed rehearsal and signed decision must precede public access. The [30-day study](docs/testnet-window.md) has **0 of 30 days verified**. Applications grant no voting power or rewards.
 
 English is the reference for this research release. All 12 [translations](docs/i18n/README.md) await independent review of payment terminology. Historical commit identifiers refer to earlier development records. Public source starts with a clean snapshot.
 
 ## Try the wallet without setup
 
-Open the [practice wallet](https://qubitcent.org/wallet.html). Start with 10 simulated tQC, choose an amount, review the 0.05 tQC example fee and confirm. A 1 tQC practice payment leaves 8.95 tQC. Start over to repeat. This exercise runs in memory, creates no keys and sends no payment. Reloading resets it. The example fee is not a network quote.
+Open the [payment simulation](https://qubitcent.org/wallet.html). Imagine Alex covered the café bill and your share is **2 tQC**. Leave the network settings blank. No real money changes hands.
+
+1. Choose **2 tQC** from the starting balance of **10 tQC**. Select **Review the simulation** to check the share for Alex and the separate **0.05 tQC** example fee. The preview leaves the balance unchanged.
+2. Select **Simulate the transfer**. The balance in this tab falls by **2.05 tQC** to **7.95 tQC**. Reload to reset it.
+3. Try **10 tQC**. The wallet rejects that amount because the balance must cover the fee too.
+
+The example fee is fixed for this exercise. The simulation creates no keys, signs nothing and sends no payment. To see how a connected test wallet verifies a payment, follow [Verify a chain and test a wallet](#verify-a-chain-and-test-a-wallet).
 
 ## Run it locally
 

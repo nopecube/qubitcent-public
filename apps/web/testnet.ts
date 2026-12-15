@@ -30,6 +30,7 @@ export async function testnet(template: string, lang: Locale) {
   const site: typeof english = (await import('./src/site-locales/' + lang + '.ts')).default;
   const copy: typeof original = (await import('./src/testnet/' + lang + '.ts')).default;
   const values: Record<string, string> = {
+    walletUrl: '/wallet.html?lang=' + lang,
     ...site, ...copy, homeLabel: copy.home, home: homePath(lang), code: lang.slice(0, 2).toUpperCase(),
     date: status.reviewed, evidence: status.evidence, count: String(status.independentOperators),
     observers: String(status.verifiedHttpsSources), verified: String(status.verifiedPublicDays), repo, form,

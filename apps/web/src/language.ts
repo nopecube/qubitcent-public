@@ -10,6 +10,11 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && Object.hasOwn(languages, value);
 }
 function initial(): Locale {
+  // Script-free testnet pages pass the chosen language in their wallet links.
+  if (typeof location !== 'undefined' && location.pathname === '/wallet.html') {
+    const requested = new URLSearchParams(location.search).get('lang');
+    if (isLocale(requested)) return requested;
+  }
   const route = typeof location !== 'undefined' && location.pathname.split('/')[1];
   if (isLocale(route)) {
     try { localStorage.setItem(key, route); } catch { /* The URL is sufficient. */ }

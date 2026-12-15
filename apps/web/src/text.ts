@@ -33,6 +33,13 @@ function render(lang: Locale, strings: Strings) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const wallet = document.querySelector('.wallet-shell');
+  if (wallet && location.pathname === '/wallet.html') {
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+      url.searchParams.set('lang', lang);
+      history.replaceState(history.state, '', url);
+    }
+  }
   const path = homePath(lang);
   if (import.meta.env.PROD) document.querySelectorAll<HTMLAnchorElement>('.site-head a').forEach(link => {
     if (link.pathname !== '/wallet.html') link.href = path + link.hash;

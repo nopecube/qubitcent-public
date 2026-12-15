@@ -211,7 +211,10 @@ test('participation is available in every language before there is a network to 
     assert.ok(page.includes(copy.open) && page.includes(copy.closed), code);
     assert.equal((page.match(/href="#apply"/g) ?? []).length, 3);
     assert.ok(page.includes('docs/testnet-join.md#example-application'));
-    assert.ok(page.includes('href="/wallet.html"'));
+    assert.equal(page.split('href="/wallet.html?lang=' + code + '"').length - 1, 2);
+    const wallet: { demoStart: string } = (await import('../src/wallet-locales/' + code + '.ts')).default;
+    assert.equal(copy.tryIt, wallet.demoStart, code);
+    if (code === 'tr') assert.equal(copy.tryIt, 'Ödeme simülasyonunu test et');
     assert.ok(page.includes('blob/main/SECURITY.md'));
     assert.doesNotMatch(page, /<form|<input|<script|localhost|127\.0\.0\.1/);
     assert.match(page, /0 \/ 30<\/dd>/);

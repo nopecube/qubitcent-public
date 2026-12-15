@@ -44,6 +44,7 @@ export function WalletIntro({ t }: { t: Translate }) {
   }, [step]);
   const quote = step === 'edit' ? practiceQuote(state.balance, draft) : state.quote;
   const text = (amount: bigint) => <bdi dir="ltr">{t.amount(amount)} tQC</bdi>;
+  const phase = step === 'edit' ? 1 : step === 'review' ? 2 : 3;
   function restart(reset: boolean) {
     const available = reset ? initialBalance : state.balance;
     const suggested = available < amounts[0] + practiceFee ? available - practiceFee : amounts[0];
@@ -51,7 +52,7 @@ export function WalletIntro({ t }: { t: Translate }) {
     setInvalid(false);
     dispatch({ type: reset ? 'reset' : 'another' });
   }
-  return <div className="w-start w-practice">
+  return <div className="w-start w-practice" id="simulation">
     <section className="w-example" aria-labelledby="example-title">
       <h2 id="example-title">{t('demoTitle')}</h2>
       <div className="w-result">
@@ -61,12 +62,30 @@ export function WalletIntro({ t }: { t: Translate }) {
           <dd id="practice-balance" dir="ltr" data-long={t.amount(state.balance).length > 6}>{t.amount(state.balance)} <span>tQC</span></dd>
         </dl>
       </div>
+      <div className="w-split" id="practice-split">
+        <div className="w-split-bar" aria-hidden="true">
+          {quote && [quote.amount, practiceFee, quote.after].map((value, i) =>
+            <i key={i} style={{ flexGrow: Number(value) }}/>)}
+        </div>
+        <dl>
+          <div><dt>{t('demoCredit')}</dt><dd>{quote ? text(quote.amount) : '—'}</dd></div>
+          <div><dt>{t('demoFee')}</dt><dd>{text(practiceFee)}</dd></div>
+          <div><dt>{t('demoAfter')}</dt><dd>{quote ? text(quote.after) : '—'}</dd></div>
+        </dl>
+      </div>
       <p>{t('demoInfo')}</p>
     </section>
     <section className="w-paths" aria-labelledby="practice-heading">
-      <h2 id="practice-heading" ref={title} tabIndex={-1}>
-        {t(step === 'edit' ? 'demoStart' : step === 'review' ? 'demoReview' : 'demoSuccess')}
-      </h2>
+      <div>
+        <div className="w-phase" aria-hidden="true">
+          <bdi dir="ltr">0{phase} / 03</bdi>
+          {[1, 2, 3].map(n => <i key={n} data-active={n <= phase}/>)}
+        </div>
+        <h2 id="practice-heading" ref={title} tabIndex={-1}>
+          {t(step === 'edit' ? 'demoStart' : step === 'review' ? 'demoReview' : 'demoSuccess')}
+        </h2>
+      </div>
+      <p role="status">{t(step === 'edit' ? 'demoStory' : step === 'review' ? 'demoCheck' : 'demoNone')}</p>
       <div className="w-payee"><span aria-hidden="true">A</span><div><small>{t('demoRecipient')}</small><strong>Alex</strong></div></div>
       {step === 'edit' ? <form className="w-stack" autoComplete="off" onSubmit={e => {
         e.preventDefault();
@@ -86,31 +105,53 @@ export function WalletIntro({ t }: { t: Translate }) {
             }}>{t.amount(value)} tQC</button>)}
         </div>
         <div className="w-preview" id="practice-note" role="status">
-          {invalid ? <span className="w-error">{t('demoInvalid')}</span> :
-            <><span>{t('demoFee')}</span>{text(practiceFee)}</>}
+          {invalid ? <span className="w-error">{t('demoInvalid', { max: t.amount(state.balance - practiceFee) })}</span> :
+            <><span>{t('demoFee')}</span>{text(practiceFee)}
+              {quote && <div><span>{t('demoAfter')}</span>{text(quote.after)}</div>}</>}
         </div>
         <div className="w-practice-actions">
           <button id="practice-review">{t('demoReview')}</button>
           {state.balance !== initialBalance && <button id="practice-reset" type="button" className="w-secondary" onClick={() => restart(true)}>{t('demoReset')}</button>}
         </div>
       </form> : <>
-        <dl className="w-receipt">
-          <div><dt>{t('amount')}</dt><dd>{text(state.quote.amount)}</dd></div>
+        <dl className="w-receipt" id="practice-receipt">
+          <div><dt>{t('demoBefore')}</dt><dd>{text(state.quote.before)}</dd></div>
+          <div><dt>{t('demoCredit')}</dt><dd>{text(state.quote.amount)}</dd></div>
           <div><dt>{t('demoFee')}</dt><dd>{text(practiceFee)}</dd></div>
-          <div><dt>{t('total')}</dt><dd>{text(state.quote.total)}</dd></div>
+          <div><dt>{t('demoDebit')}</dt><dd>{text(state.quote.total)}</dd></div>
           <div><dt>{t('demoAfter')}</dt><dd>{text(state.quote.after)}</dd></div>
         </dl>
         {step === 'review' ? <div className="w-practice-actions">
           <button id="practice-confirm" onClick={() => dispatch({ type: 'confirm' })}>{t('demoConfirm')}</button>
           <button id="practice-back" className="w-secondary" onClick={() => dispatch({ type: 'back' })}>{t('demoBack')}</button>
         </div> : <>
-          <p role="status">{t('demoNone')}</p>
           <div className="w-practice-actions">
             {state.balance > practiceFee && <button id="practice-another" onClick={() => restart(false)}>{t('demoAnother')}</button>}
             <button id="practice-reset" className="w-secondary" onClick={() => restart(true)}>{t('demoReset')}</button>
           </div>
         </>}
       </>}
+    </section>
+    <section className="w-protection" aria-labelledby="practice-protection">
+      <div>
+        <h2 id="practice-protection">{t('demoProtection')}</h2>
+        <p>{t('demoExplain')}</p>
+      </div>
+      <div>
+        <details open>
+          <summary>{t('demoChange')}</summary>
+          <p>{t('demoSign')}</p>
+          <p className="w-caution">{t('demoNoneHint')}</p>
+        </details>
+        <details>
+          <summary>{t('demoRepeat')}</summary>
+          <p>{t('demoSequence')}</p>
+        </details>
+        <details>
+          <summary>{t('demoFinal')}</summary>
+          <p>{t('demoVotes')}</p>
+        </details>
+      </div>
     </section>
   </div>;
 }

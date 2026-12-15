@@ -12,7 +12,7 @@ test('all wallet catalogs preserve the English keys, interpolation slots and tes
   const locales = Object.keys(languages);
   assert.deepEqual(files.filter(f => f.endsWith('.ts')).sort(), locales.map(l => l + '.ts').sort());
   const slots = (value: string) => value.match(/\{\w+\}/g)?.sort() ?? [];
-  const sample = { part: 'A', amount: '100001', height: '42', fee: '3.14159', prefix: 'tqc' };
+  const sample = { part: 'A', amount: '100001', height: '42', fee: '3.14159', prefix: 'tqc', max: '9.95' };
   for (const locale of locales) {
     assert.ok(isLocale(locale));
     const catalog: WalletCatalog = (await import('../src/wallet-locales/' + locale + '.ts')).default;
