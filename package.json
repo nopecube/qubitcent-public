@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "oxlint": "1.95.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2008",
     "typescript": "^7.0.2"
   }
