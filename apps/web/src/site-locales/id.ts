@@ -51,7 +51,7 @@ export default {
   voteBody: 'Validator yang menandatangani blok yang sama harus mewakili lebih dari dua pertiga total bobot suara. Pengamat dapat memeriksa hasilnya tanpa memberikan suara.',
   proof: 'Bukti pembayaran yang bisa diverifikasi',
   proofBody: 'Dompet memeriksa sertifikat blok dan hasil transaksi dalam header blok berikutnya yang ditandatangani. Sebelum itu, pembayaran masih tertunda.',
-  download: 'Unduh spesifikasi (bahasa Inggris)',
+  download: 'Baca spesifikasi (bahasa Inggris)',
   oneMore: 'Jika satu validator lagi offline, blok tidak dapat difinalisasi.',
   modelLabel: 'Simulator kuorum',
   question: 'Berapa validator yang boleh terputus?',

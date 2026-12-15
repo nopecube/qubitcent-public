@@ -57,5 +57,5 @@ independent operator roster, signed genesis and allocations, public testnet
 results, recovery drills, independent reviews and an audited payment client.
 Test balances have no monetary value and cannot convert to mainnet funds.
 
-The website serves the release criteria at `/launch.txt` and the protocol
-specification at `/protocol.txt`.
+The website serves the [release criteria](https://qubitcent.org/launch/) and
+[protocol specification](https://qubitcent.org/protocol/) as HTML.

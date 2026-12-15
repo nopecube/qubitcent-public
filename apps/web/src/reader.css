@@ -1,0 +1,145 @@
+@import './base.css';
+
+:root {scroll-padding-top:2rem}
+body {overflow-wrap:anywhere}
+a {text-underline-offset:.2em}
+.frame {width:min(1200px,88%);margin-inline:auto}
+.bar, .bar nav, #print, footer {display:flex;align-items:center}
+.bar {justify-content:space-between;gap:1.25rem;min-height:80px}
+.bar a, footer a, .reading aside a, article :is(h2,h3) a {text-decoration:none}
+.bar nav {gap:clamp(1.1rem,3vw,2.75rem);font-size:.975rem;font-weight:560}
+.bar nav a {position:relative;padding:12px 0}
+.bar nav a[aria-current]::after {content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--hot)}
+.bar nav a:hover,footer a:hover {color:var(--rust)}
+#print {gap:9px;justify-content:center;font-size:.92rem;font-weight:590;padding:0 18px;min-height:44px;border:0;background:var(--ink);color:#fff;border-radius:2rem}
+#print:hover {background:#34373b}
+#print[hidden] {display:none}
+.cover {background:var(--night);color:white;overflow:hidden}
+.front {display:grid;grid-template-columns:minmax(0,1fr) 36%;position:relative;align-items:center}
+.front::before {content:'';position:absolute;inset:0 -12% 0 50%;background:radial-gradient(#ffffff27 .8px,transparent 1px) center/19px 19px;mask-image:linear-gradient(to right,transparent,#000 40%,#000 80%,transparent)}
+.orbit {position:absolute;height:100%;width:44%;right:-3%;top:4%;transform:rotate(-16deg)}
+.intro {position:relative;padding:clamp(3rem,5vw,4.65rem) 0}
+.category {display:flex;gap:12px;align-items:center;margin:0;color:var(--copper);font:500 .85rem/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.category::before {content:'';width:2rem;height:1px;background:currentColor}
+h1,h2,h3 {font-weight:600;text-wrap:balance;line-height:1.08}
+h1 {font-size:clamp(2.75rem,5.2vw,4.65rem);line-height:1.015;margin:22px 0;letter-spacing:-.061em}
+.deck {color:#d1d4da;font-size:clamp(1.075rem,1.45vw,1.23rem);line-height:1.57;max-width:54ch;letter-spacing:-.01em;text-wrap:pretty;margin:0}
+.reading {display:grid;grid-template-columns:minmax(14rem,23.5%) minmax(0,1fr);gap:clamp(2.5rem,7vw,7.4rem);padding:clamp(3rem,5.1vw,5rem) 0 6rem;align-items:start}
+aside {position:sticky;top:1.5rem;max-height:calc(100vh - 3rem);max-height:calc(100dvh - 3rem);overflow:auto;padding:5px 10px 8px 5px}
+summary,.source {font-weight:610;font-size:.97rem;line-height:1.4}
+summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:18px}
+aside :focus-visible {outline-offset:0}
+summary::-webkit-details-marker {display:none}
+summary::after {content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin-right:5px}
+details[open] summary::after {transform:rotate(225deg)}
+aside nav a {display:block;line-height:1.38;font-size:.94rem;border-left:2px solid var(--line);padding:.49rem .1rem .49rem 1.12rem;color:var(--muted)}
+aside nav a:is(:hover,[aria-current]) {border-left-color:var(--hot);color:var(--rust)}
+.source {color:var(--rust);display:block;border-top:1px solid var(--line);margin-top:22px;padding:18px 0 4px}
+aside .source:hover,article :is(h2,h3) a:hover {text-decoration:underline}
+article {font-size:clamp(1.055rem,1.3vw,1.145rem);max-width:47rem;line-height:1.73;letter-spacing:-.008em;color:#30363e}
+article:focus {outline:none}
+h2,h3,strong {color:var(--ink)}
+h2 {font-size:clamp(1.875rem,2.6vw,2.42rem);letter-spacing:-.047em;padding-top:2.6rem;margin:3.3rem 0 1.3rem;border-top:1px solid var(--line)}
+h3 {font-size:clamp(1.4rem,1.85vw,1.65rem);letter-spacing:-.038em;margin:2.2rem 0 1rem}
+article :first-child:is(h2,p) {margin-top:0;padding-top:0;border:0}
+article :is(h2,h3):target {color:var(--rust)}
+article p,article :is(ul,ol),.legal {margin:0 0 1.2em}
+article a {color:var(--rust);font-weight:550}
+article a:hover {text-decoration-thickness:2px}
+article :is(h2,h3) a {color:inherit;font-weight:inherit}
+article > p:first-child {font-size:1.06em}
+article > p:first-child:has(+ blockquote) {color:var(--muted);font-size:1rem;font-weight:550}
+blockquote {margin:1.1em 0 2em;background:#f2eeeb;border-left:3px solid var(--hot);padding:1.15em 1.35em;font-size:.95em;line-height:1.65}
+blockquote p:last-child {margin:0}
+article :is(ul,ol) {padding-left:1.36rem}
+li {padding-left:.4em;margin-bottom:.72em}
+li::marker {color:var(--rust);font-weight:600}
+code {font: .88em/1.5 var(--mono);background:#e9ecf0;border-radius:4px;padding:.12em .28em}
+pre {padding:1.3rem;color:#fff;background:var(--night);border-radius:9px;white-space:pre-wrap;font-size:.96em}
+pre code {background:transparent;padding:0}
+.table {overflow-x:auto;margin:1.6rem 0;border-radius:8px;border:1px solid var(--line)}
+table {width:100%;border-collapse:collapse;font-size:1rem;line-height:1.48;text-align:left;background:white}
+th,td {vertical-align:top;padding:.84rem .94rem;min-width:7.6rem}
+th {background:#20252c;color:white;font-weight:580}
+td {border-top:1px solid var(--line)}
+tbody tr:nth-child(even) {background:#f2f4f6}
+.legal p {margin-bottom:1em}
+footer {gap:1.7rem;flex-wrap:wrap;padding:2rem 0;border-top:1px solid var(--line);font-weight:520}
+footer .wordmark {font-size:1.32rem;letter-spacing:-.052em;margin-right:auto}
+
+@media(max-width:65rem) {
+  .bar {flex-wrap:wrap;padding-top:16px;gap:10px}
+  .bar nav {order:3;width:100%;justify-content:space-between;padding-bottom:.45rem}
+}
+@media(max-width:54rem) {
+  .reading {display:block;padding:0 0 3.75rem}
+  aside {position:static;max-height:none;overflow:visible;padding:0;display:flex;align-items:baseline;gap:12px;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:2rem}
+  details {flex:1;padding:1.1rem 0;min-width:0}
+  summary {padding:0;justify-content:flex-start}
+  aside nav {padding-top:1rem}
+  aside nav a {padding-block:.75rem}
+  .source {margin:0;padding:0;border:0}
+  aside:has(details[open]) {display:block;padding-bottom:1.2rem}
+  .front {grid-template-columns:minmax(0,72%) 1fr}
+  .orbit {right:-12%}
+  footer {gap:1rem 1.6rem}
+  footer .wordmark {width:100%}
+}
+@media(max-width:40rem) {
+  .frame {width:90%}
+  .wordmark {font-size:1.27rem;gap:5px;letter-spacing:-.05em}
+  .bar img {width:29px;height:29px}
+  #print {font-size:.875rem;gap:6px;padding-inline:13px}
+  .bar nav {gap:5px 10px;flex-wrap:wrap;font-size:.89rem}
+  .front {display:block}
+  .intro {padding:2.7rem 0 2.55rem;z-index:1}
+  .category {font-size:.8rem;letter-spacing:.025em;gap:8px}
+  .category::before {width:1.1rem}
+  h1 {font-size:clamp(2.25rem,9.7vw,3.25rem);max-width:11ch;letter-spacing:-.052em;margin:20px 0}
+  .deck {font-size:1.03rem;line-height:1.55}
+  .orbit {width:45%;right:-14%;top:0;height:auto;opacity:.75;mask-image:linear-gradient(120deg,transparent 15%,#000 60%)}
+  h2 {padding-top:2rem;margin-top:2.6rem}
+  blockquote {padding:1em}
+  th,td {min-width:6.4rem;padding:.72rem}
+  table {font-size:.95rem}
+  .source,summary {font-size:.92rem}
+  .bar nav {font-size:.875rem}
+}
+@media(max-width:23.5rem) {
+  #print svg {display:none}
+  #print {padding-inline:10px}
+  .bar nav {display:grid;grid-template-columns:repeat(2,auto);padding-bottom:.75rem;gap:0 8px}
+  .bar nav a {padding:8px 0}
+  .bar nav a[aria-current]::after {bottom:2px}
+  .orbit {width:39%;top:2%}
+  .category::before {display:none}
+}
+/* Keep identifiers readable. The table itself scrolls on narrow screens. */
+@media screen {
+  th,td code {overflow-wrap:normal}
+  th:first-child,td:first-child {min-width:5rem}
+}
+@page {margin:17mm 16mm 18mm;size:auto}
+@media print {
+  :root {background:white}
+  .frame {display:block;width:100%}
+  .mast nav,#print,aside,footer.frame,.orbit,.front::before,.skip-link {display:none}
+  .mast .bar {min-height:0;padding:0}
+  .wordmark {font-size:16pt}
+  .wordmark img {width:24px;height:24px}
+  .cover,blockquote,pre,code,th,td {background:none;color:#111}
+  .intro {padding:1.2rem 0 1.6rem}
+  .category,.deck {color:#262626;font-size:10pt}
+  h1 {font-size:28pt;max-width:none;margin:.5rem 0}
+  h2 {font-size:18pt;margin:1.5rem 0 .8rem;padding-top:1.1rem}
+  h3 {font-size:14pt;margin-top:1.3rem}
+  h1,h2,h3,.intro {break-after:avoid}
+  .reading {padding:0}
+  article {max-width:none;font-size:10.5pt;line-height:1.44;color:#111}
+  article a {color:inherit}
+  p,li,.legal {orphans:3;widows:3}
+  tr,pre,blockquote {break-inside:avoid}
+  .table {overflow:visible;border:0}
+  table {font-size:9pt;table-layout:fixed}
+  th,td {min-width:0;border:1px solid #aaa;padding:5pt}
+}

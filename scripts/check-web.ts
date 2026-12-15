@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { licenseTexts, publicationPaths, renderProposal } from '../apps/web/documents.ts';
+import { escapeText } from '../apps/web/discovery.ts';
 import { languages } from '../apps/web/src/language.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -18,14 +20,10 @@ const notFound = load('404.html').toString();
 assert.ok(notFound.includes('<meta name="robots" content="noindex">'));
 assert.ok(notFound.includes('href="/404.css"') && notFound.includes('href="/wallet.html"') && notFound.includes('href="/testnet/"'));
 assert.doesNotMatch(notFound, /<script|<style|style=/);
-for (const [name, original] of [
-  ['protocol.txt', 'PROTOCOL.md'], ['launch.txt', 'docs/launch.md'],
-  ['license.txt', 'LICENSE'],
-]) {
-  assert.deepEqual(load(name), readFileSync(join(root, original)));
-}
-assert.match(load('NOTICE.txt').toString(), /@noble\/post-quantum/);
-assert.ok(load('DM-Sans-LICENSE.txt').length > 1000);
+// Only machine-readable endpoints may ship plain text on the public site.
+assert.deepEqual(readdirSync(dist, { recursive: true, encoding: 'utf8' })
+  .map(path => path.replaceAll('\\', '/')).filter(path => path.endsWith('.txt')).sort(),
+  ['.well-known/security.txt', 'robots.txt']);
 assert.ok(load('qubitcent-knot-small.webp').length <= 65_536);
 assert.ok(load('qubitcent-knot.webp').length <= 245_760);
 assert.ok(readdirSync(join(dist, 'assets')).some(file => /^sign\.worker-.*\.js$/.test(file)));
@@ -33,10 +31,36 @@ assert.ok(readdirSync(join(dist, 'assets')).some(file => /^sign\.worker-.*\.js$/
 const rootUrl = 'https://qubitcent.org/';
 const sitemap = load('sitemap.xml').toString();
 const languageKeys = Object.keys(languages);
-assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3 * languageKeys.length);
+assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3 * languageKeys.length + publicationPaths.length);
 assert.ok(!sitemap.includes('wallet'));
-assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, 3 * languageKeys.length);
-assert.equal(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])).size, 3 * languageKeys.length);
+assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, 3 * languageKeys.length + publicationPaths.length);
+assert.equal(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])).size, 3 * languageKeys.length + publicationPaths.length);
+for (const page of publicationPaths) {
+  const url = rootUrl + page + '/';
+  const html = load(page + '/index.html').toString();
+  assert.ok(sitemap.includes('<loc>' + url + '</loc>'));
+  assert.ok(html.includes('<link rel="canonical" href="' + url + '">'));
+  assert.ok(html.includes('id="print"') && html.includes('id="chapters"'));
+  assert.match(html, /connect-src 'none'/);
+  assert.doesNotMatch(html, /<style\b|style=|<script(?![^>]* src="\/assets\/)|<!--document-|noindex|undefined|href="[^"]*\.txt/);
+  const anchors = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(anchors).size, anchors.length, page + ' repeated anchor');
+  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(anchors.includes(id), id);
+  if (page === 'protocol' || page === 'launch') {
+    const source = page === 'protocol' ? 'PROTOCOL.md' : 'docs/launch.md';
+    const doc = renderProposal(readFileSync(join(root, source), 'utf8'), source);
+    assert.ok(html.includes(doc.body) && html.includes(doc.title), source);
+    assert.ok(doc.chapters.length > 1);
+  } else {
+    const words = (text: string) => text.replace(/\s+/g, ' ').trim();
+    const visible = words(html.replace(/<[^>]+>/g, ' '));
+    for (const file of licenseTexts(page === 'notices')) {
+      const source: string = page === 'license' ? file.text.slice(file.text.indexOf('\n')) : file.text;
+      const plain: string = source.replace(/^# /gm, '').replace(/^-{3,}$/gm, '');
+      assert.ok(visible.includes(words(escapeText(plain).replaceAll('>', '&gt;'))), file.title + ' license');
+    }
+  }
+}
 assert.ok(load('robots.txt').toString().includes('Sitemap: ' + rootUrl + 'sitemap.xml'));
 assert.ok(load('qubitcent.jpg').length <= 204_800);
 const route = (key: string) => key === 'en' ? '' : key + '/';
@@ -49,6 +73,8 @@ for (const lang of [...languageKeys, 'wallet']) {
     assert.match(html, /<html lang="en">/);
     assert.ok(html.includes('<meta name="robots" content="noindex">'));
   } else {
+    assert.doesNotMatch(html, /href="[^"]*\.txt/);
+    for (const path of ['protocol', 'launch', 'license']) assert.ok(html.includes('href="/' + path + '/"'));
     const url = rootUrl + route(lang);
     assert.ok(html.includes('<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'));
     const joinUrl = url + 'testnet/';

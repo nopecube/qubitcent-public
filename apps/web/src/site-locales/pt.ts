@@ -51,7 +51,7 @@ export default {
   voteBody: 'Os validadores que assinam o mesmo bloco precisam reunir mais de dois terços do poder de voto. Observadores podem conferir o resultado sem votar.',
   proof: 'Um comprovante verificável',
   proofBody: 'A carteira verifica o certificado do bloco e o resultado no cabeçalho assinado seguinte. Até lá, o pagamento fica pendente.',
-  download: 'Baixar a especificação (em inglês)',
+  download: 'Ler a especificação (em inglês)',
   oneMore: 'Se mais um validador ficar offline, não será possível finalizar blocos.',
   modelLabel: 'Simulador de quórum',
   question: 'Quantos validadores podem ficar offline?',

@@ -1,3 +1,4 @@
+import { documentPage, publicationPaths } from './documents.ts';
 import { testnet } from './testnet.ts';
 import { handover } from './handover.ts';
 import { readFileSync } from 'node:fs';
@@ -18,10 +19,7 @@ const headers = {
 };
 
 const responsePolicy = common + wallet + " frame-ancestors 'none'";
-const documents = new Map([
-  ['/protocol.txt', '../../PROTOCOL.md'], ['/launch.txt', '../../docs/launch.md'],
-  ['/license.txt', '../../LICENSE'],
-]);
+const reader = 'protocol/index.html';
 
 export default defineConfig(({ command }) => ({
   plugins: [react(), {
@@ -36,6 +34,8 @@ export default defineConfig(({ command }) => ({
         // Vite development uses inline HMR. Published documents have no inline scripts.
         const policy = common + (isWallet ? wallet : " connect-src 'none';");
         if (command === 'build') html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n    <meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+        const publication = publicationPaths.find(key => context.path === '/' + key + '/' || context.path === '/' + key + '/index.html');
+        if (publication) return command === 'serve' ? documentPage(html, publication) : html;
         if (context.path === '/testnet/index.html' || context.path === '/testnet/') {
           return command === 'serve' ? testnet(html, 'en') : html;
         }
@@ -54,24 +54,19 @@ export default defineConfig(({ command }) => ({
       const lines = Object.entries(published).map(([name, value]) => '  ' + name + ': ' + value);
       this.emitFile({ type: 'asset', fileName: '_headers',
         source: ['/*', ...lines, '  Content-Security-Policy: ' + responsePolicy, ''].join('\n') });
-      const notices = [readFileSync(resolve(root, '../../LICENSE'), 'utf8')];
-      for (const pkg of ['react', 'react-dom', 'scheduler', '@noble/ciphers', '@noble/curves', '@noble/hashes', '@noble/post-quantum', 'vite']) {
-        const folder = resolve(root, '../../node_modules', pkg);
-        const license = readFileSync(resolve(folder, pkg === 'vite' ? 'LICENSE.md' : 'LICENSE'), 'utf8');
-        notices.push(pkg + '\n' + license.split('# Licenses of bundled dependencies')[0]);
-      }
-      this.emitFile({ type: 'asset', fileName: 'NOTICE.txt', source: notices.join('\n') });
-
-      for (const [url, path] of documents) {
-        this.emitFile({ type: 'asset', fileName: url.slice(1), source: readFileSync(resolve(root, path)) });
-      }
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const path = documents.get(req.url ?? '');
-        if (!path) return next();
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-        res.end(readFileSync(resolve(root, path)));
+        const path = req.url?.split('?')[0];
+        const key = publicationPaths.find(name => path === '/' + name || path === '/' + name + '/' || path === '/' + name + '/index.html');
+        if (!key) return next();
+        try {
+          const template = readFileSync(resolve(root, reader), 'utf8');
+          void server.transformIndexHtml('/' + key + '/', template).then(html => {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(html);
+          }).catch(next);
+        } catch (error) { next(error); }
       });
     },
     configurePreviewServer(server) {
@@ -96,6 +91,14 @@ export default defineConfig(({ command }) => ({
             else this.emitFile({ type: 'asset', fileName: homePath(lang).slice(1) + path, source });
           }
         }
+        const base = bundle[reader];
+        if (base?.type !== 'asset' || typeof base.source !== 'string') this.error('Missing document template');
+        const template = base.source;
+        for (const key of publicationPaths) {
+          const source = documentPage(template, key);
+          if (key === 'protocol') base.source = source;
+          else this.emitFile({ type: 'asset', fileName: key + '/index.html', source });
+        }
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
       },
     },
@@ -104,6 +107,6 @@ export default defineConfig(({ command }) => ({
   preview: { host: '127.0.0.1', headers },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { testnet: resolve(root, 'testnet/index.html'), handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
+    rollupOptions: { input: { protocol: resolve(root, reader), testnet: resolve(root, 'testnet/index.html'), handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
   },
 }));

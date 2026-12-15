@@ -37,7 +37,7 @@ export default {
   signatures: 'İki imza', sigBody: 'Ödeme için hem kafes tabanlı hem de özet tabanlı imza gerekir. Bunlardan biri bile doğrulanamazsa ödeme reddedilir.',
   votes: 'Üçte ikiden fazla oy', voteBody: 'Aynı bloğu imzalayan doğrulayıcıların toplam oy gücünün üçte ikisini aşması gerekir. Gözlemciler oy vermeden sonucu denetleyebilir.',
   proof: 'Doğrulanabilir makbuz', proofBody: 'Cüzdan, blok sertifikasını ve bir sonraki imzalı başlıktaki işlem sonucunu denetler. O zamana kadar ödeme beklemededir.',
-  download: 'Şartnameyi indir (İngilizce)',
+  download: 'Şartnameyi oku (İngilizce)',
   oneMore: 'Bir doğrulayıcı daha çevrimdışı olursa bloklar kesinleşemez.',
   modelLabel: 'Oy eşiği simülatörü',
   question: 'Kaç doğrulayıcı devre dışı kalabilir?',

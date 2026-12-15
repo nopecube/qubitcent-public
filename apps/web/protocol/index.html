@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101216">
+    <meta name="referrer" content="no-referrer">
+    <meta property="og:site_name" content="Qubitcent">
+    <meta property="og:type" content="article">
+    <meta property="og:image" content="https://qubitcent.org/qubitcent.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/mark.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="stylesheet" href="/src/reader.css">
+    <script type="module" src="/src/reader.ts"></script>
+    <!--document-meta-->
+  </head>
+  <body id="top">
+    <a href="#document" class="skip-link">Skip to document</a>
+    <header class="mast">
+      <div class="frame bar">
+        <a class="wordmark" href="/"><img src="/mark.svg" alt="" width="38" height="38">Qubitcent</a>
+        <nav aria-label="Documents"><!--document-links--></nav>
+        <button hidden type="button" id="print">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h2"/>
+          </svg>Print or save PDF
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="cover">
+        <div class="frame front">
+          <div class="intro"><!--document-title--></div>
+          <!--document-art-->
+        </div>
+      </div>
+      <div class="frame reading">
+        <aside>
+          <details open id="chapters">
+            <summary>On this page</summary>
+            <nav aria-label="On this page"><!--document-index--></nav>
+          </details>
+          <!--document-source-->
+        </aside>
+        <article id="document" tabindex="-1" aria-labelledby="title"><!--document-body--></article>
+      </div>
+    </main>
+    <footer class="frame">
+      <a class="wordmark" href="/"><img src="/mark.svg" alt="" width="28" height="28">Qubitcent</a>
+      <a href="/testnet/">Testnet status</a>
+      <a href="/handover/">Community handover</a>
+      <a href="#top">Back to top</a>
+    </footer>
+  </body>
+</html>

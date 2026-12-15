@@ -51,7 +51,7 @@ export default {
   voteBody: 'Los validadores que firman el mismo bloque deben reunir más de dos tercios del poder de voto. Los observadores pueden comprobar el resultado sin votar.',
   proof: 'Un recibo verificable',
   proofBody: 'La cartera comprueba el certificado del bloque y el resultado en la siguiente cabecera firmada. Hasta entonces, el pago sigue pendiente.',
-  download: 'Descargar la especificación (en inglés)',
+  download: 'Leer la especificación (en inglés)',
   oneMore: 'Si se desconecta un validador más, no se podrán finalizar bloques.',
   modelLabel: 'Simulador de cuórum',
   question: '¿Cuántos validadores pueden desconectarse?',

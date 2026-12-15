@@ -110,7 +110,7 @@ test('the community page names the initiator and distinguishes the plan from cur
   assert.match(header, />QBCT<\/span>/);
   assert.match(page, /id="community"[^>]*aria-labelledby="community-title"/);
   assert.match(page, /href="\/handover\/"/);
-  assert.match(page, /href="\/license.txt"/);
+  assert.match(page, /href="\/license\/" hreflang="en" data-t="licenseLink"/);
   assert.match(english.originBody, /Nopecube LLC started Qubitcent/);
   assert.doesNotMatch(english.originBody, /currently private/);
   assert.match(english.handoverBody, /will hand over full control/);
@@ -145,6 +145,25 @@ test('the handover is a localized document with four proposed steps and separate
   }
 });
 
+test('localized overviews open the English documents in the browser and retain data downloads', async () => {
+  const { overview, locales } = await import('../discovery.ts');
+  const template = await load('../index.html');
+  for (const lang of locales) {
+    const html = await overview(template, lang);
+    assert.doesNotMatch(html, /href="[^"]*\.txt\b/i, lang);
+    const links = html.match(/<a [^>]*href="\/(?:protocol|launch|license)\/"[^>]*>/g) ?? [];
+    assert.equal(links.length, 4, lang);
+    for (const link of links) {
+      assert.match(link, /\shreflang="en"/, lang);
+      assert.doesNotMatch(link, /\sdownload[\s=>]/i, lang);
+    }
+    assert.match(html, /href="\/protocol\/"[^>]*>[^<]+<\/a>/, lang);
+    assert.match(html, /href="\/launch\/"[^>]*>[^<]+<\/a>/, lang);
+    assert.match(html, /href="\/license\/"[^>]*>MIT<\/a>/, lang);
+    for (const file of ['research.json', 'batch-cost.json']) assert.ok(html.includes('href="/' + file + '" download'), lang);
+  }
+});
+
 test('every localized dataset identifies the project contributors and its published MIT license', async () => {
   const { overview, locales } = await import('../discovery.ts');
   const template = await load('../index.html');
@@ -159,7 +178,7 @@ test('every localized dataset identifies the project contributors and its publis
     assert.ok(creator, lang);
     assert.match(creator[1]!, /itemprop="name" content="Qubitcent contributors"/, lang);
     assert.match(creator[1]!, /itemprop="url" href="https:\/\/qubitcent\.org\/"/, lang);
-    assert.match(data, /<link itemprop="license" href="https:\/\/qubitcent\.org\/license\.txt">/, lang);
+    assert.match(data, /<link itemprop="license" href="https:\/\/qubitcent\.org\/license\/">/, lang);
     assert.match(data, /itemprop="contentUrl" href="\/research\.json"/, lang);
     assert.match(data, /itemprop="description"[^>]*>[^<]+</, lang);
   }

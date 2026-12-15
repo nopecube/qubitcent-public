@@ -25,6 +25,11 @@ put('index.html', '<!doctype html><title>Home</title>' + ' '.repeat(400));
 put('wallet.html', '<!doctype html><title>Wallet</title>');
 put('404.html', '<!doctype html><title>Page not found</title>');
 put('testnet/index.html', '<!doctype html><title>Testnet</title>');
+for (const page of ['protocol', 'launch', 'license', 'notices', 'handover']) {
+  put(page + '/index.html', '<!doctype html><title>' + page + '</title>');
+}
+const ROBOTS = 'User-agent: *\nAllow: /\n\nSitemap: https://qubitcent.org/sitemap.xml\n';
+put('robots.txt', ROBOTS);
 put('assets/app-abc123.js', SCRIPT);
 put('mark.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
 const NOW = Date.parse('2026-12-15T00:00:00Z');
@@ -116,6 +121,32 @@ test('site worker: aliases, directory paths and methods redirect or refuse', asy
   assert.equal(post.headers.get('allow'), 'GET, HEAD');
 });
 
+test('site worker: legacy document URLs reach HTML in a single hop on every host', async () => {
+  const hosts = ['qubitcent.org', 'www.qubitcent.org', 'qubitcent.com', 'www.qubitcent.com', 'qubitcent.net', 'www.qubitcent.net'];
+  const query = '?ref=docs%2Fv1&lang=tr';
+  for (const [path, page, fragment = ''] of [
+    ['/protocol.txt', '/protocol/'], ['/launch.txt', '/launch/'], ['/license.txt', '/license/'],
+    ['/NOTICE.txt', '/notices/'], ['/DM-Sans-LICENSE.txt', '/notices/', '#dm-sans'], ['/community.txt', '/handover/'],
+  ]) {
+    for (const host of hosts) {
+      for (const method of ['GET', 'HEAD']) {
+        const request = new Request('https://' + host + path + query, { method });
+        const r = await worker.fetch(request);
+        assert.equal(r.status, 308, request.url);
+        assert.equal(r.headers.get('location'), 'https://qubitcent.org' + page + query + fragment);
+        assert.equal(r.headers.get('cache-control'), 'no-store');
+        assert.equal(await r.text(), '');
+      }
+    }
+    const target = await get(page + query);
+    assert.equal(target.status, 200);
+    assert.equal(target.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.match(target.headers.get('content-security-policy')!, /connect-src 'none'/);
+  }
+  assert.equal((await get('/launch.txt', { method: 'POST' })).status, 405);
+  assert.equal((await get('/unknown.txt')).status, 404);
+});
+
 test('site bundle: output is deterministic, keeps earlier hashed assets and lists every hash', async () => {
   assert.equal(bundleSite({ dist, handler: HANDLER, commit: 'test', now: NOW }).worker, site.worker, 'same input, same bytes');
   const previous = assetsOf(site.worker);
@@ -176,11 +207,13 @@ test('site bundle: a small worker budget preserves every file and its gzip or id
   assert.throws(() => bundleSite({ ...input, gzipBudget: 1 }), /budget too small/);
 });
 
-test('site worker: security.txt is served and unhashed images are reused for a day', async () => {
-  const contact = await get('/.well-known/security.txt');
-  assert.equal(contact.status, 200);
-  assert.equal(contact.headers.get('content-type'), 'text/plain; charset=utf-8');
-  assert.equal(await contact.text(), SECURITY);
+test('site worker: robots.txt and security.txt stay plain text and unhashed images are reused for a day', async () => {
+  for (const [path, body] of [['/robots.txt', ROBOTS], ['/.well-known/security.txt', SECURITY]]) {
+    const response = await get(path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'text/plain; charset=utf-8');
+    assert.equal(await response.text(), body);
+  }
   assert.equal((await get('/mark.svg')).headers.get('cache-control'), 'public, max-age=86400, no-transform');
 });
 

@@ -31,6 +31,15 @@ function fromBase64(data) {
   return bytes;
 }
 const alternateHosts = new Set(['www.qubitcent.org', 'qubitcent.com','www.qubitcent.com','qubitcent.net','www.qubitcent.net']);
+// Only retire the old reader-facing documents. Crawlers still need robots.txt and security.txt.
+const legacyDocuments = new Map([
+  ['/protocol.txt', '/protocol/'],
+  ['/launch.txt', '/launch/'],
+  ['/license.txt', '/license/'],
+  ['/NOTICE.txt', '/notices/'],
+  ['/DM-Sans-LICENSE.txt', '/notices/#dm-sans'],
+  ['/community.txt', '/handover/'],
+]);
 export default {
   fetch(request) {
     const url = new URL(request.url);
@@ -40,15 +49,21 @@ export default {
       headers.set('Allow','GET, HEAD');
       return new Response(null,{status:405,headers});
     }
+    const legacy = legacyDocuments.get(url.pathname);
+    if (legacy) {
+      const target = new URL(legacy, 'https://qubitcent.org');
+      target.search = url.search;
+      headers.set('Location', target.href);
+      return new Response(null,{status:308,headers});
+    }
     if (alternateHosts.has(url.hostname)) {
       headers.set('Location', 'https://qubitcent.org'+url.pathname+url.search);
       return new Response(null,{status:308,headers});
     }
     let path = url.pathname;
-    if (path === '/community.txt' || (path.endsWith('/index.html') && Object.hasOwn(assets,path)) ||
+    if ((path.endsWith('/index.html') && Object.hasOwn(assets,path)) ||
         (!path.endsWith('/') && Object.hasOwn(assets,path+'/index.html'))) {
-      const dest = path === '/community.txt' ? '/handover/' :
-        path.endsWith('/index.html') ? path.slice(0,-10) : path + '/';
+      const dest = path.endsWith('/index.html') ? path.slice(0,-10) : path + '/';
       headers.set('Location', 'https://qubitcent.org'+dest+url.search);
       return new Response(null,{status:308,headers});
     }

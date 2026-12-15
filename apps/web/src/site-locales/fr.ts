@@ -51,7 +51,7 @@ export default {
   voteBody: 'Les validateurs qui signent le même bloc doivent réunir plus des deux tiers des droits de vote. Les observateurs peuvent vérifier le résultat sans voter.',
   proof: 'Un reçu vérifiable',
   proofBody: 'Le portefeuille vérifie le certificat du bloc et le résultat dans l’en-tête signé suivant. Jusque-là, le paiement reste en attente.',
-  download: 'Télécharger la spécification (anglais)',
+  download: 'Lire la spécification (en anglais)',
   oneMore: 'Si un validateur de plus se déconnecte, aucun bloc ne pourra être finalisé.',
   modelLabel: 'Simulateur de quorum',
   question: 'Combien de validateurs peuvent se déconnecter ?',

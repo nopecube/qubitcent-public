@@ -37,7 +37,7 @@ export default {
   signatures: 'Two signatures', sigBody: 'A payment needs both a lattice-based signature and a hash-based signature. If either check fails, the payment is rejected.',
   votes: 'More than two thirds', voteBody: 'Validators must sign the same block with more than two thirds of the voting power. Observers can check the result without a vote.',
   proof: 'A verifiable receipt', proofBody: 'The wallet checks the block certificate and the result in the next signed header. Until then the payment is pending.',
-  download: 'Download specification (English)',
+  download: 'Read the specification (English)',
   oneMore: 'One more offline validator would stop finality.',
   modelLabel: 'Quorum simulator',
   question: 'How many validators can go offline?',

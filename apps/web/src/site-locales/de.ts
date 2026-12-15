@@ -51,7 +51,7 @@ export default {
   voteBody: 'Die Unterzeichner desselben Blocks müssen mehr als zwei Drittel der Stimmkraft vereinen. Beobachter können das Ergebnis ohne Stimmrecht prüfen.',
   proof: 'Ein prüfbarer Beleg',
   proofBody: 'Die Wallet prüft das Blockzertifikat und das Ergebnis im nächsten signierten Blockheader. Bis dahin bleibt die Zahlung ausstehend.',
-  download: 'Spezifikation herunterladen (Englisch)',
+  download: 'Spezifikation lesen (Englisch)',
   oneMore: 'Fällt ein weiterer Validator aus, können keine Blöcke mehr finalisiert werden.',
   modelLabel: 'Quorum-Simulator',
   question: 'Wie viele Validatoren dürfen ausfallen?',
