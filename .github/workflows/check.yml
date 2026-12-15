@@ -21,8 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Validators and observers usually run on Linux.
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os:
+          - ubuntu-latest
+          - windows-latest
+          # Exercise both Mac architectures across the mirrors. Intel avoids
+          # the public ARM queue. Apple silicon keeps billed runs shorter.
+          - ${{ github.event.repository.private && 'macos-26' || 'macos-26-intel' }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
