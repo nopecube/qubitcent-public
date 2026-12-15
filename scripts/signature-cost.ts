@@ -1,6 +1,6 @@
 /** node scripts/signature-cost.ts — synthetic devnet payments, temporary block files only. */
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as zlib from 'node:zlib';
 import {
@@ -125,8 +125,12 @@ async function storedBytes(transactions: DecodedTx[]) {
     assert.ok((await verifyCommit(backend, chainId, saved.validators, vote.blockId, header.height, saved.commit)).ok);
     // The format 3 record plus the validator set files it refers to: every byte this height adds.
     const sets = await readdir(join(dir, 'sets'));
-    const setBytes = (await Promise.all(sets.map(async (name) => (await stat(join(dir, 'sets', name))).size))).reduce((a, b) => a + b, 0);
-    return (await stat(join(dir, 'block-1.qcb'))).size + setBytes;
+    assert.equal(sets.length, 1, 'current and next validator membership must share a file');
+    assert.match(sets[0]!, /^[0-9a-f]{64}\.bin$/);
+    const membershipBytes = (await stat(join(dir, 'sets', sets[0]!))).size;
+    const record = await readFile(join(dir, 'block-1.qcb'));
+    assert.equal(record.toString('ascii', 0, 4), 'QCB3');
+    return { recordBytes: record.length, membershipBytes, total: record.length + membershipBytes };
   } finally {
     for (const signer of signers) {
       signer.a.secretKey.fill(0);
@@ -166,7 +170,7 @@ try {
   const { sigA, sigB } = singles[0]!.witness;
   const pairBytes = sigA.length + sigB.length;
   const cases = [];
-  let blockStoreFileBytes;
+  let storage;
   for (const n of [2, 4, 8, 16, 32]) {
     const outputs = payments.slice(0, n);
     const separate = singles.slice(0, n);
@@ -176,7 +180,16 @@ try {
     assert.equal(batch.witness.sigA.length + batch.witness.sigB.length, pairBytes);
     const fees = async (txs: DecodedTx[], grouped: DecodedTx, create: boolean) =>
       compare(await paid(txs, outputs, create), await paid([grouped], outputs, create));
-    if (n === 32) blockStoreFileBytes = compare(await storedBytes(separate), await storedBytes([batch]));
+    if (n === 32) {
+      const a = await storedBytes(separate);
+      const b = await storedBytes([batch]);
+      storage = {
+        format: 'QCB3', membershipFilesPerStore: 1,
+        recordBytes: compare(a.recordBytes, b.recordBytes),
+        membershipBytes: compare(a.membershipBytes, b.membershipBytes),
+        fileBytes: compare(a.total, b.total),
+      };
+    }
     cases.push({
       payments: n, signatureBytes: compare(n * pairBytes, pairBytes), signatureBytesPerBatchPayment: pairBytes / n,
       wireBytes: compare(wireBytes(separate), batch.bytes.length),
@@ -187,12 +200,13 @@ try {
       byteModelPaymentsPerBlock: { singles: paymentsPerBlock(singles[0]!, 1), batch: paymentsPerBlock(batch, n) },
     });
   }
+  assert.ok(storage);
   console.log(JSON.stringify({
     backend: backend.name, suite: suite.name, signatureBytes: { [suite.algoA]: sigA.length, [suite.algoB]: sigB.length },
     verifiedPairs, changedMessageRejectedByBoth: verifiedPairs, signatureCompression: compression(singles),
     blockStore: {
       syntheticHeight: 1, existingRecipients: 32, fullCommitSigners: 4, previousCommit: false,
-      evidenceCount: 0, reopenedAndVerified: true, fileBytes: blockStoreFileBytes,
+      evidenceCount: 0, reopenedAndVerified: true, ...storage,
     },
     byteModel, cases,
   }, null, 2));

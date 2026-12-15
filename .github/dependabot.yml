@@ -23,4 +23,8 @@ updates:
       interval: weekly
       day: monday
       timezone: Europe/Istanbul
+    # Initialization and analysis read the same versioned configuration.
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action", "github/codeql-action/*"]
     labels: ["dependencies", "ci"]

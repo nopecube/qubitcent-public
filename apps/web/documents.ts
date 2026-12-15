@@ -88,18 +88,34 @@ export function renderProposal(markdown: string, path: string) {
   return { title: first.text as string, body, chapters: renderer.chapters };
 }
 
-const packages = ['react', 'react-dom', 'scheduler', '@noble/ciphers', '@noble/curves', '@noble/hashes',
-  '@noble/post-quantum', 'vite'];
+// A release can add or remove transitive Noble dependencies or install a second
+// version below another package. Group only identical texts for the same name.
+function nobleNotices() {
+  const lock = JSON.parse(repository('package-lock.json'));
+  const byName = new Map<string, Set<string>>();
+  for (const path of Object.keys(lock.packages)) {
+    const pkg = /(?:^|\/)node_modules\/(@noble\/[a-z0-9-]+)$/.exec(path)?.[1];
+    if (!pkg) continue;
+    const texts = byName.get(pkg) ?? new Set<string>();
+    texts.add(repository(path + '/LICENSE'));
+    byName.set(pkg, texts);
+  }
+  return [...byName.keys()].sort().map(title => ({
+    id: slug(title), title, text: [...byName.get(title)!].join('\n\n'),
+  }));
+}
 
 // Keep each original copyright and license. Let the browser reflow hard-wrapped paragraphs.
 // The font license stays in the source distribution outside Vite's public directory.
 export function licenseTexts(includeDependencies: boolean) {
   const files = [{ id: 'terms', title: 'Qubitcent', text: repository('LICENSE') }];
   if (includeDependencies) {
-    for (const pkg of packages) {
-      const source = repository('node_modules/' + pkg + (pkg === 'vite' ? '/LICENSE.md' : '/LICENSE'));
-      files.push({ id: slug(pkg), title: pkg, text: source.split('# Licenses of bundled dependencies')[0] });
+    for (const pkg of ['react', 'react-dom', 'scheduler']) {
+      files.push({ id: slug(pkg), title: pkg, text: repository('node_modules/' + pkg + '/LICENSE') });
     }
+    files.push(...nobleNotices());
+    const vite = repository('node_modules/vite/LICENSE.md').split('# Licenses of bundled dependencies')[0];
+    files.push({ id: 'vite', title: 'vite', text: vite });
     files.push({ id: 'dm-sans', title: 'DM Sans', text: read('licenses/DM-Sans-LICENSE.txt') });
   }
   return files;

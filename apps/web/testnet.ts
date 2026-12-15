@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { languages, type Locale } from './src/language.ts';
-import { escapeText, homePath, locales, metaLinks } from './discovery.ts';
+import { escapeText, homePath, locales, metaLinks, catalogUrl } from './discovery.ts';
 import type original from './src/testnet/en.ts';
 import type english from './src/site-locales/en.ts';
 
@@ -27,8 +27,8 @@ export function preparation(source: string) {
 
 export async function testnet(template: string, lang: Locale) {
   const status = preparation(readFileSync(new URL('./public/testnet-status.json', import.meta.url), 'utf8'));
-  const site: typeof english = (await import('./src/site-locales/' + lang + '.ts')).default;
-  const copy: typeof original = (await import('./src/testnet/' + lang + '.ts')).default;
+  const site: typeof english = (await import(catalogUrl('site-locales', lang))).default;
+  const copy: typeof original = (await import(catalogUrl('testnet', lang))).default;
   const values: Record<string, string> = {
     walletUrl: '/wallet.html?lang=' + lang,
     ...site, ...copy, homeLabel: copy.home, home: homePath(lang), code: lang.slice(0, 2).toUpperCase(),

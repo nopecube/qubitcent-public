@@ -785,7 +785,10 @@ interface ClusterOptions {
 }
 
 const startCluster = async (o: ClusterOptions): Promise<Cluster> => {
-  const fx = await getEngineFx();
+  const defaults = await getEngineFx();
+  // Keep the test deadline and the running engines on the same proposal clock.
+  // A sparse relay fixture can override the calibrated full-mesh interval.
+  const fx = { ...defaults, config: { ...defaults.config, ...o.config } };
   const net = new InMemoryNetwork();
   const log = new MessageLog();
   net.setFilter(o.filter ?? null);
@@ -848,7 +851,7 @@ const startCluster = async (o: ClusterOptions): Promise<Cluster> => {
         transport: node.transport,
         store,
         backend: fx.backend,
-        config: { ...fx.config, ...o.config },
+        config: { ...fx.config },
         metrics,
         clock: o.clock,
         genesisValidators: fx.genesisValidators,

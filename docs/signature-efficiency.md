@@ -26,13 +26,19 @@ The [measurement script](../scripts/signature-cost.ts) signs and verifies real m
 | Encoded transaction bytes, first spend | 635,346 | 23,780 | 96.257% |
 | Fees in base units, existing recipients | 16,253,440 | 2,077,780 | 87.216% |
 | Fees in base units, all recipients new | 32,253,440 | 18,077,780 | 43.951% |
-| Stored block file bytes, four signers | 998,836 | 178,511 | 82.128% |
+| First height on disk, four signers | 737,064 | 120,632 | 83.633% |
 
-The last three rows use a known sender policy. The file comparison uses two synthetic first blocks with equal validator powers, 32 existing recipients, fresh signers, no previous commit and no evidence. Each block includes a real four-signature commit, results, events and validator sets. The script reopens the files and checks the stored data and commits. This measures the logical size of one JSON file. State snapshots, journals and filesystem allocation are separate.
+The last three rows use a known sender policy. The file comparison uses two synthetic first blocks with equal validator powers, 32 existing recipients, fresh signers, no previous commit and no evidence. Each block includes a real four-signature commit, results, events and validator sets. The script reopens the files and checks the stored data and commits. Each [format 3](storage-checkpoint-proposal.md) store contains one binary block record (729,024 or 112,592 bytes) and one 8,040-byte membership file shared by the current and next validator sets. The table counts both files once in a fresh store. Later heights can reuse that membership. The totals exclude snapshots, journals and filesystem allocation. They cannot predict daily growth.
 
-At 32 outputs the signature cost averages 610.41 bytes per payment. Ordinary compression provides little benefit. In one sample of 625,056 signature bytes, gzip at level 9 produced 624,952 bytes and Zstandard at level 9 produced 625,080. Fresh signatures change the compressed lengths.
+The [downloadable sample](../apps/web/public/batch-cost.json) separates record, membership and total bytes. The test reruns the measurement with fresh keys and compares all fixed results. It checks the compression round trips separately because the compressed lengths vary.
+
+At 32 outputs the signature cost averages 610.41 bytes per payment. Ordinary compression provides little benefit. In one sample of 625,056 signature bytes, gzip at level 9 produced 624,995 bytes and Zstandard at level 9 produced 625,080. Fresh signatures change the compressed lengths.
 
 A **byte-only model** reserves 1,252,381 bytes in a 4 MiB block for framing and a previous commit with 64 signers. With no evidence and four bytes of framing per transaction, 148 ordinary transfers or 135 full batches (4,320 payments) fit. This arithmetic excludes execution time, account writes, proposal deadlines, network latency and other limits. Throughput requires a separate sustained load test.
+
+### How to interpret these numbers
+
+The [2026 IEEE study of post-quantum signature migration](https://ieeexplore.ieee.org/abstract/document/11645370) examines how block size, propagation and verification interact. The [Mikhaiel and Ghadafi preprint](https://arxiv.org/abs/2611.34229) distinguishes measured signing costs from projections of ledger growth. Both use different systems and configurations. We measure Qubitcent directly and report byte capacity separately from verified transfers, network delay and retained disk usage.
 
 ## Batch rules and wallet review
 

@@ -11,6 +11,12 @@ const address = (lang: Locale) => origin + homePath(lang);
 const alternate = (code: string, url: string) => '<link rel="alternate" hreflang="' + code + '" href="' + url + '">';
 export const escapeText = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 
+// Vite may evaluate its bundled config in node_modules/.vite-temp. Resolve the
+// TypeScript catalogs against their original module URL on every platform.
+export function catalogUrl(directory: 'site-locales' | 'handover' | 'testnet', lang: Locale) {
+  return new URL('./src/' + directory + '/' + lang + '.ts', import.meta.url).href;
+}
+
 export function fillText(html: string, labels: typeof english) {
   return html.replace(/data-t="(\w+)">/g, (_, key: keyof typeof english) => 'data-t="' + key + '">' + escapeText(labels[key]))
     .replace(/data-aria="(\w+)"/g, (_, key: keyof typeof english) => 'data-aria="' + key + '" aria-label="' + escapeText(labels[key]) + '"');
@@ -52,7 +58,7 @@ export function metaLinks(lang: Locale, suffix: string, name: string, descriptio
 
 // Render the same catalog used by the language switcher, including on a script-free first visit.
 export async function overview(template: string, lang: Locale) {
-  const labels: typeof english = (await import('./src/site-locales/' + lang + '.ts')).default;
+  const labels: typeof english = (await import(catalogUrl('site-locales', lang))).default;
   const [first, focus, end] = headlineParts(lang, labels.title).map(escapeText);
   const html = illustrate(template)
     .replace('<!--headline-->', first + '<em>' + focus + '</em>' + end)

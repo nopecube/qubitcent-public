@@ -10,7 +10,7 @@
   "signatureCompression": {
     "pairs": 32,
     "rawBytes": 625056,
-    "gzip9Bytes": 624883,
+    "gzip9Bytes": 624995,
     "zstd9Bytes": 625080
   },
   "blockStore": {
@@ -20,11 +20,25 @@
     "previousCommit": false,
     "evidenceCount": 0,
     "reopenedAndVerified": true,
+    "format": "QCB3",
+    "membershipFilesPerStore": 1,
+    "recordBytes": {
+      "singles": 729024,
+      "batch": 112592,
+      "saved": 616432,
+      "savedPercent": 84.556
+    },
+    "membershipBytes": {
+      "singles": 8040,
+      "batch": 8040,
+      "saved": 0,
+      "savedPercent": 0
+    },
     "fileBytes": {
-      "singles": 998836,
-      "batch": 178511,
-      "saved": 820325,
-      "savedPercent": 82.128
+      "singles": 737064,
+      "batch": 120632,
+      "saved": 616432,
+      "savedPercent": 83.633
     }
   },
   "byteModel": {

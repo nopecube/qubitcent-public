@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Locale } from './src/language.ts';
 import { languages } from './src/language.ts';
-import { escapeText as esc, homePath, locales, metaLinks } from './discovery.ts';
+import { escapeText as esc, homePath, locales, metaLinks, catalogUrl } from './discovery.ts';
 import type english from './src/site-locales/en.ts';
 
 // The reviewed English document is the source of the visible plan.
@@ -58,8 +58,8 @@ function wires() {
 }
 
 export async function handover(template: string, lang: Locale) {
-  const labels: typeof english = (await import('./src/site-locales/' + lang + '.ts')).default;
-  const plan: ReturnType<typeof englishPlan> = lang === 'en' ? englishPlan() : (await import('./src/handover/' + lang + '.ts')).default;
+  const labels: typeof english = (await import(catalogUrl('site-locales', lang))).default;
+  const plan: ReturnType<typeof englishPlan> = lang === 'en' ? englishPlan() : (await import(catalogUrl('handover', lang))).default;
   const values: Record<string, string> = {
     ...labels, ...plan, steps: '', home: homePath(lang), homeLabel: plan.home, code: lang.slice(0, 2).toUpperCase(),
   };

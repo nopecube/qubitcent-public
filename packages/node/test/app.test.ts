@@ -349,7 +349,7 @@ test('a pending 32-payment batch only pays for accounts still new at inclusion a
 
   // The other proposer created the first account. Recheck preserves the batch.
   const first = await finalize(app, 1n, [earlier]);
-  await mp.update(1n, [earlier], async () => void await app.commit());
+  await mp.update(1n, [earlier], async () => { await app.commit(); });
   assert.equal(mp.pendingFor(sender), 1);
   const maxBytes = batch.length + 4;
   assert.deepEqual(mp.reap(maxBytes - 1), []);
@@ -358,7 +358,7 @@ test('a pending 32-payment batch only pays for accounts still new at inclusion a
   assert.deepEqual(await app.prepareProposal({ ...request, maxBytes }), [batch]);
   assert.equal(await app.processProposal(request), 'ACCEPT');
   const second = await app.finalizeBlock(request);
-  await mp.update(2n, request.txs, async () => void await app.commit());
+  await mp.update(2n, request.txs, async () => { await app.commit(); });
   assert.deepEqual(mp.size(), { txs: 0, bytes: 0 });
   const fee = admitted.fee - params.wNew * params.basePrice;
   assert.deepEqual(second.txResults, [{ txId: admitted.txId, code: 'OK', fee, weight: fee / params.basePrice }]);

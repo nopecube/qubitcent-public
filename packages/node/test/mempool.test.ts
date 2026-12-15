@@ -48,7 +48,7 @@ const finalize = (app: QubitcentApp, height: bigint, txs: Bytes[]): Promise<unkn
 /** Finalizes a block and runs mempool.update with app.commit() as its commit step, as the engine does. */
 const commitAndUpdate = async (app: QubitcentApp, mp: Mempool, height: bigint, txs: Bytes[]): Promise<void> => {
   await finalize(app, height, txs);
-  await mp.update(height, txs, async () => void (await app.commit()));
+  await mp.update(height, txs, async () => { await app.commit(); });
 };
 
 /** Another M (the low byte of max_fee changes) under the old signatures: a distinct tx_id whose signature is invalid. */
@@ -354,7 +354,7 @@ test('a checkTx in flight across the commit is rechecked by update against the n
   const inFlight = mp.add(f.tx.aliceSeq0);
   await hasStarted; // checkTx is validating against the old check state
   await finalize(app, 1n, []);
-  const updated = mp.update(1n, [], async () => void (await app.commit())); // queued behind the add
+  const updated = mp.update(1n, [], async () => { await app.commit(); }); // queued behind the add
   release();
   assert.equal((await inFlight).code, 'OK');
   await updated;
@@ -377,7 +377,7 @@ test('an add queued (not started) at commit time is checked before the commit an
   const p2 = mp.add(f.tx.bobSeq0); // queued behind it
   await hasStarted;
   await finalize(app, 1n, []);
-  const u = mp.update(1n, [], async () => void (await app.commit()));
+  const u = mp.update(1n, [], async () => { await app.commit(); });
   release();
   assert.deepEqual((await Promise.all([p1, p2])).map((r) => r.code), ['OK', 'OK']);
   await u;
@@ -392,7 +392,7 @@ test('a next-sequence tx queued during update is accepted after it, not a false 
   const { f, app, mp } = await setup();
   assert.equal((await mp.add(f.tx.aliceSeq0)).code, 'OK');
   await finalize(app, 1n, []);
-  const u = mp.update(1n, [], async () => void (await app.commit()));
+  const u = mp.update(1n, [], async () => { await app.commit(); });
   const next = mp.add(f.tx.aliceSeq1);
   await u;
   assert.equal((await next).code, 'OK');

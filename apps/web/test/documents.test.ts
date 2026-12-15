@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { documentPage, publicationPaths, renderProposal } from '../documents.ts';
+import { documentPage, licenseTexts, publicationPaths, renderProposal } from '../documents.ts';
 import { sitemap } from '../discovery.ts';
 
 const load = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -57,7 +57,20 @@ test('original MIT and font license wording survives reflow and the legacy font 
   assert.match(html, /<h2 id="dm-sans">/);
   assert.ok(text.includes(words(load('../../../LICENSE'))));
   assert.ok(text.includes(words(load('../licenses/DM-Sans-LICENSE.txt').replace(/^-{3,}$/gm, ''))));
-  for (const pkg of ['react', 'react-dom', 'scheduler', '@noble/ciphers', '@noble/curves', '@noble/hashes', '@noble/post-quantum', 'vite']) {
+  for (const pkg of ['react', 'react-dom', 'scheduler', '@noble/hashes', '@noble/post-quantum', 'vite']) {
     assert.ok(html.includes('>' + pkg + '</a></h2>'), pkg);
+  }
+});
+
+test('each locked Noble package has its installed license, including nested versions', () => {
+  const notices = licenseTexts(true).filter(file => file.title.startsWith('@noble/'));
+  const paths = Object.keys(JSON.parse(load('../../../package-lock.json')).packages)
+    .filter(path => path.split('node_modules/').at(-1)?.startsWith('@noble/'));
+  const names = paths.map(path => path.split('node_modules/').at(-1)!);
+  assert.deepEqual(notices.map(file => file.title), [...new Set(names)].sort());
+  for (const [index, path] of paths.entries()) {
+    const license = load('../../../' + path + '/LICENSE');
+    assert.ok(license.trim().length > 0);
+    assert.ok(notices.find(file => file.title === names[index])?.text.includes(license), path);
   }
 });

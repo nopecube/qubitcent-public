@@ -65,3 +65,29 @@ test('the published byte measurements and the static calculator agree with both 
   assert.ok(html.includes('id="together">' + batch.toLocaleString('en-US') + ' B'));
   assert.ok(html.includes('id="saved">' + saved.toFixed(2) + '%'));
 });
+
+test('published storage and fee measurements match a fresh four-signer store', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { readFile } = await import('node:fs/promises');
+  const root = new URL('../../../', import.meta.url);
+  const published = JSON.parse(await readFile(new URL('apps/web/public/batch-cost.json', root), 'utf8'));
+  const measured = JSON.parse(execFileSync(process.execPath, ['scripts/signature-cost.ts'], {
+    cwd: root, encoding: 'utf8', windowsHide: true,
+  }));
+  // Signatures vary in content but have fixed lengths. The script round-trips
+  // compressed samples, whose sizes need not reproduce across fresh keys.
+  const { signatureCompression: observed, ...fixed } = measured;
+  const { signatureCompression: sample, ...expected } = published;
+  assert.deepEqual(fixed, expected);
+  assert.equal(observed.rawBytes, sample.rawBytes);
+  assert.equal(observed.pairs, sample.pairs);
+  const store = measured.blockStore;
+  assert.equal(store.format, 'QCB3');
+  assert.equal(store.membershipFilesPerStore, 1);
+  for (const key of ['singles', 'batch']) {
+    assert.equal(store.fileBytes[key], store.recordBytes[key] + store.membershipBytes[key]);
+  }
+  const doc = await readFile(new URL('docs/signature-efficiency.md', root), 'utf8');
+  const { singles, batch, savedPercent } = store.fileBytes;
+  assert.ok(doc.includes(`| ${singles.toLocaleString('en-US')} | ${batch.toLocaleString('en-US')} | ${savedPercent}% |`));
+});

@@ -3,7 +3,7 @@ import { testnet } from './testnet.ts';
 import { handover } from './handover.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, normalizePath } from 'vite';
 import english from './src/site-locales/en.ts';
 import react from '@vitejs/plugin-react';
 import { fillText, homePath, locales, overview, sitemap } from './discovery.ts';
@@ -20,10 +20,19 @@ const headers = {
 
 const responsePolicy = common + wallet + " frame-ancestors 'none'";
 const reader = 'protocol/index.html';
+const entryModules = new Set(['core', 'wallet'].map(pkg =>
+  normalizePath(resolve(root, '../../packages', pkg, 'src/index.ts'))));
 
 export default defineConfig(({ command }) => ({
   plugins: [react(), {
     name: 'qubitcent-pages',
+    // These two entry modules only export symbols and a version constant. Tell
+    // Rolldown so it can keep signing and verification in the lazy wallet chunk.
+    transform(code, id) {
+      if ('rolldownVersion' in this.meta && entryModules.has(id)) {
+        return { code, map: null, moduleSideEffects: false };
+      }
+    },
     transformIndexHtml: {
       order: 'pre',
       handler(html, context) {
