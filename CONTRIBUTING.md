@@ -22,10 +22,22 @@ Use a fresh checkout with Node.js 24, bundled OpenSSL 3.5 and Git. Use disposabl
 npm ci
 npm run check:public-files
 npm run typecheck
+npm run lint
 npm run vectors
 npm run web:build
 npm test
 ```
+
+`npm run lint` applies type-aware rules: no floating or misused promises, exhaustive switches over unions and errors that are always `Error` objects. A finding is a bug to fix, not a rule to disable; if a disable is unavoidable, put the reason on the line above it.
+
+Further checks, all run in CI:
+
+- `npm run test:coverage` fails if line, branch or function coverage of source files drops below the floors in `scripts/test.ts`. Raise the floors when coverage improves; never lower them to make a change pass.
+- Two property tests run on every `npm test`: core against the independent `qce-b` decoder (`packages/cli/test/differential-fuzz.test.ts`), and canonical encoding of consensus and peer messages (`packages/core/test/consensus-codec-property.test.ts`, `packages/node/test/p2p-codec-property.test.ts`). For a longer search set `QC_FUZZ_SEED`/`QC_FUZZ_CASES` or `QC_CODEC_SEED`/`QC_CODEC_CASES`. A failure prints the seed and case number that reproduce it.
+- `npm run web:reproducible` builds the website twice and requires identical bytes.
+- `node scripts/soak.ts --minutes 4` runs the network fault schedule locally. It runs for 20 minutes nightly in public repositories. Private repositories can run it manually.
+- CodeQL runs on the public repository. For licensed private repositories, setting the repository variable `QUBITCENT_PRIVATE_CODEQL` to `true` enables push and pull request analysis. The scheduled job stays off there.
+- Scorecard runs only on the public repository. Uploading results to the external Scorecard service requires an explicit `QUBITCENT_PUBLISH_SCORECARD` repository variable set to `true`. GitHub receives the local analysis report through the workflow.
 
 The public-files check reads the Git index. Stage only reviewed files and run it again before committing. Its patterns cover known Qubitcent key names and private key markers. Check history and artifacts separately. If a vector change is necessary, use `npm run vectors:gen` and inspect both files.
 

@@ -94,7 +94,7 @@ export async function writeVectorFiles(dir: string): Promise<void> {
 }
 
 /** qce-b's verdict in the shape of a recorded expectation. */
-function qceBVerdict(bytes: Uint8Array, f: VectorFile): VectorExpect {
+export function qceBVerdict(bytes: Uint8Array, f: VectorFile): VectorExpect {
   const suites = new Map(f.suites.map((s) => [s.id, { policyLen: s.policyLen, sigPackageLen: s.sigPackageLen }]));
   const r = decodeB(bytes, { chainId: fromHex(f.chainIdHex), suites });
   if (!r.ok) return { ok: false, code: r.code, step: r.step };

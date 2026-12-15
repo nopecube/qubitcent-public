@@ -156,7 +156,8 @@ class InFlightVerifications {
         this.#verifyImpl(null, input.message, { key, context: input.context }, input.signature,
           (error, verified) => (error ? reject(error) : resolve(verified as boolean)));
       } catch (error) {
-        reject(error);
+        // node:crypto throws Error instances; anything else is wrapped so callers can rely on the type.
+        reject(error instanceof Error ? error : new Error('OpenSSL verification failed', { cause: error }));
       }
     });
   }

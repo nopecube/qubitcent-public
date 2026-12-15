@@ -349,12 +349,24 @@ test('BlockStore in memory: first save at any height, then only the next one', a
   assert.equal(await store.load(5n), null);
 });
 
+/** A format 2 file as releases before format 3 wrote it. */
+const legacyV2 = (s: StoredBlock): string => JSON.stringify({
+  version: 2,
+  blockBase64: Buffer.from(encodeBlock(s.block)).toString('base64'),
+  commitBase64: Buffer.from(encodeCommit(s.commit)).toString('base64'),
+  validators: s.validators.toJSON(),
+  nextValidators: s.nextValidators.toJSON(),
+  results: s.results.map((r) => ({ txId: hex(r.txId), code: r.code, fee: r.fee.toString(10), weight: r.weight.toString(10) })),
+  validatorUpdates: s.validatorUpdates.map((u) => ({ consKey: hex(u.consKey), power: u.power.toString(10) })),
+  events: s.events,
+});
+
 test('BlockStore on disk: atomic block files, lazy loads after a restart, strict parsing, pruning', async () => {
   const dir = join(await tmp('qc-blocks-'), 'blocks');
   const store = new BlockStore(dir);
   const stored = await Promise.all([1n, 2n, 3n].map(sampleStored));
   for (const s of stored) await store.save(s);
-  assert.deepEqual((await readdir(dir)).sort(), ['block-1.json', 'block-2.json', 'block-3.json']);
+  assert.deepEqual((await readdir(dir)).sort(), ['block-1.qcb', 'block-2.qcb', 'block-3.qcb', 'sets']);
 
   const again = new BlockStore(dir);
   assert.equal(again.height(), 3n);
@@ -362,27 +374,41 @@ test('BlockStore on disk: atomic block files, lazy loads after a restart, strict
   for (const s of stored) assert.deepEqual(plain((await again.load(s.block.header.height))!), plain(s));
 
   // A malformed file is CORRUPT when loaded, never a partial block.
-  await writeFile(join(dir, 'block-2.json'), '{"block":"00"');
-  await assert.rejects(again.load(2n), (e: unknown) => e instanceof StoreError && e.code === 'CORRUPT');
-  await writeFile(join(dir, 'block-3.json'), JSON.stringify({ block: hex(encodeBlock(sampleBlock(4n))) }));
-  await assert.rejects(again.load(3n), (e: unknown) => e instanceof StoreError && e.code === 'CORRUPT');
+  const path2 = join(dir, 'block-2.qcb');
+  const good2 = await readFile(path2);
+  const corrupt = (e: unknown) => e instanceof StoreError && e.code === 'CORRUPT';
+  await writeFile(path2, good2.subarray(0, good2.length - 1));
+  await assert.rejects(again.load(2n), corrupt);
+  const flipped = Buffer.from(good2);
+  flipped[flipped.length - 100]! ^= 1;
+  await writeFile(path2, flipped);
+  await assert.rejects(again.load(2n), corrupt);
+  await writeFile(path2, '{"block":"00"');
+  await assert.rejects(again.load(2n), corrupt);
+  await writeFile(path2, await readFile(join(dir, 'block-1.qcb')));
+  await assert.rejects(again.load(2n), corrupt, 'a record of another height');
+  await writeFile(path2, good2);
 
   assert.equal(await again.prune(3n), 2);
   assert.equal(again.base(), 3n);
-  assert.deepEqual(await readdir(dir), ['block-3.json']);
+  assert.deepEqual((await readdir(dir)).sort(), ['block-3.qcb', 'sets']);
+  assert.deepEqual(plain((await again.load(3n))!), plain(stored[2]!));
   // Pruning never removes the latest block.
   assert.equal(await again.prune(10n), 0);
   assert.equal(again.height(), 3n);
 
-  // A hole in the heights on disk is CORRUPT at open.
+  // A hole in the heights on disk is CORRUPT at open, and so is a height stored in both formats.
   const holed = join(await tmp('qc-blocks-'), 'b');
   const h = new BlockStore(holed);
   for (const s of stored) await h.save(s);
+  await writeFile(join(holed, 'block-2.json'), legacyV2(stored[1]!));
+  assert.throws(() => new BlockStore(holed), (e: unknown) => e instanceof StoreError && e.code === 'CORRUPT' && /twice/.test(e.message));
   await rm(join(holed, 'block-2.json'));
-  assert.throws(() => new BlockStore(holed), (e: unknown) => e instanceof StoreError && e.code === 'CORRUPT');
+  await rm(join(holed, 'block-2.qcb'));
+  assert.throws(() => new BlockStore(holed), (e: unknown) => e instanceof StoreError && e.code === 'CORRUPT' && /missing/.test(e.message));
 });
 
-test('BlockStore appends compact blocks to a legacy directory without rewriting earlier heights', async () => {
+test('BlockStore appends format 3 records to a legacy directory without rewriting earlier heights', async () => {
   const dir = await tmp('qc-blocks-legacy-');
   const first = { ...(await sampleStored(1n)), results: [], validatorUpdates: [] };
   const legacy = JSON.stringify({ ...first, block: hex(encodeBlock(first.block)), commit: hex(encodeCommit(first.commit)) });
@@ -401,35 +427,35 @@ test('BlockStore appends compact blocks to a legacy directory without rewriting 
   assert.equal(store.snapshotReplayBytes(0n), null);
   assert.equal(store.snapshotReplayBytes(2n), null);
 
+  // Height 2 carries height 1's commit, which the record refers to instead of copying.
   const second = await sampleStored(2n);
   second.block.lastCommit = first.commit;
   await store.save(second);
   const expected = blockBody(first) + blockBody(second) + commitBody(second);
   assert.equal(store.snapshotReplayBytes(2n), expected);
-  const text = await readFile(join(dir, 'block-2.json'), 'utf8');
-  const { version, blockBase64, commitBase64, ...metadata } = JSON.parse(text);
-  assert.equal(version, 2);
-  assert.equal(blockBase64, Buffer.from(encodeBlock(second.block)).toString('base64'));
-  assert.equal(commitBase64, Buffer.from(encodeCommit(second.commit)).toString('base64'));
-  const legacySecond = { ...metadata, block: hex(encodeBlock(second.block)), commit: hex(encodeCommit(second.commit)) };
-  assert.ok(Buffer.byteLength(text) < Buffer.byteLength(JSON.stringify(legacySecond)));
+  const record = await readFile(join(dir, 'block-2.qcb'));
+  assert.equal(record.subarray(0, 4).toString('ascii'), 'QCB3');
+  assert.ok(record.length < Buffer.byteLength(legacyV2(second)) / 2, 'binary, without the previous commit or validator keys');
   assert.equal(await readFile(oldPath, 'utf8'), legacy);
   const reopened = new BlockStore(dir);
   assert.deepEqual(plain((await reopened.load(2n))!), plain(second));
   assert.equal(reopened.snapshotReplayBytes(2n), null);
   assert.deepEqual(plain((await reopened.load(1n))!), plain(first));
   assert.equal(reopened.snapshotReplayBytes(2n), expected);
+  // Pruning height 1 first writes height 2 with its previous commit in full.
   assert.equal(await reopened.prune(2n), 1);
   assert.equal(reopened.snapshotReplayBytes(2n), null);
+  assert.ok((await readFile(join(dir, 'block-2.qcb'))).length > record.length);
   assert.deepEqual(plain((await new BlockStore(dir).load(2n))!), plain(second));
 });
 
-test('BlockStore rejects ambiguous versions, noncanonical encodings and mismatched heights', async () => {
+test('BlockStore rejects ambiguous versions, noncanonical encodings and mismatched heights in legacy files', async () => {
   const dir = await tmp('qc-blocks-corrupt-');
-  const store = new BlockStore(dir);
   const s = await sampleStored(1n);
-  await store.save(s);
   const path = join(dir, 'block-1.json');
+  await writeFile(path, legacyV2(s));
+  const store = new BlockStore(dir);
+  assert.deepEqual(plain((await store.load(1n))!), plain(s));
   const record = JSON.parse(await readFile(path, 'utf8'));
   const { version, blockBase64, commitBase64, ...metadata } = record;
   assert.equal(version, 2);

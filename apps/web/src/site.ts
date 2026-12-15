@@ -75,7 +75,9 @@ function applyLink() {
 loss.addEventListener('input', draw);
 less.addEventListener('click', () => { loss.stepDown(); draw(); });
 more.addEventListener('click', () => { loss.stepUp(); draw(); });
-el('share').addEventListener('click', async () => {
+el('share').addEventListener('click', () => { void share(); });
+// A refused clipboard falls back to a selectable field inside share.
+async function share(): Promise<void> {
   const link = shareUrl(location.origin, total, loss.valueAsNumber);
   const version = ++revision;
   manual.hidden = true;
@@ -90,7 +92,7 @@ el('share').addEventListener('click', async () => {
     input.value = link;
     input.select();
   }
-});
+}
 
 const recipients = el('recipients') as HTMLInputElement;
 const first = el('first') as HTMLInputElement;
@@ -129,7 +131,6 @@ onText(labels => {
 });
 setSize(initial.total, initial.offline);
 board.hidden = false;
-el('try-model').hidden = false;
 window.addEventListener('hashchange', applyLink);
 applyLink();
 

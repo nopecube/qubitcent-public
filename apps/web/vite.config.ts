@@ -49,7 +49,9 @@ export default defineConfig(({ command }) => ({
       },
     },
     generateBundle() {
-      const lines = Object.entries(headers).map(([name, value]) => '  ' + name + ': ' + value);
+      // HSTS belongs to the published HTTPS host only, never to the loopback dev and preview servers.
+      const published = { ...headers, 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' };
+      const lines = Object.entries(published).map(([name, value]) => '  ' + name + ': ' + value);
       this.emitFile({ type: 'asset', fileName: '_headers',
         source: ['/*', ...lines, '  Content-Security-Policy: ' + responsePolicy, ''].join('\n') });
       const notices = [readFileSync(resolve(root, '../../LICENSE'), 'utf8')];

@@ -9,8 +9,7 @@ const scope = globalThis as unknown as {
   postMessage(message: SignResponse, transfer?: Transferable[]): void;
 };
 
-scope.onmessage = async (event) => {
-  const { id, m, keys, reveal } = event.data;
+async function sign({ id, m, keys, reveal }: SignRequest): Promise<void> {
   const started = performance.now();
   try {
     const tx = await signTx(createNobleBackend(), keys, QC_SUITE_1, m, reveal);
@@ -21,4 +20,7 @@ scope.onmessage = async (event) => {
     keys.a.secretKey.fill(0);
     keys.b.secretKey.fill(0);
   }
-};
+}
+
+// Every outcome, including a signing failure, is reported to the page from inside sign.
+scope.onmessage = (event) => { void sign(event.data); };

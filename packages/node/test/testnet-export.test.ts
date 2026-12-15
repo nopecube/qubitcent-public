@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
   BLOCK_ID_FLAG, CTX, DEFAULT_PARAMS, TX_TYPE, QC_SUITE_1, VOTE_TYPE, ValidatorSet, accountIdOf, chainIdOf,
@@ -14,6 +14,7 @@ import { createOpensslBackend } from '@qubitcent/core/openssl';
 import { fixtureHeader1, getFixture, policyOf } from '../../core/test/fixtures.ts';
 import { QubitcentApp, BlockStore, finalizeRequestOf, nodePaths } from '../src/index.ts';
 import { writeObserverDay } from '../src/testnet-export.ts';
+import { snapshotGeneration } from '../src/trust/snapshot-sync.ts';
 
 test('independent archive export requires a closed UTC day and a verified signed successor', async t => {
   const home = await mkdtemp(join(tmpdir(), 'qc-export-'));
@@ -98,10 +99,37 @@ test('independent archive export requires a closed UTC day and a verified signed
   assert.deepEqual(body.txIds, [id]);
   assert.equal(body.successorHash, hex(headerHash((await store.load(2n))!.block.header)));
   await assert.rejects(run(), { code: 'EEXIST' });
-  const file = join(paths.blocks, 'block-1.json');
-  const data = JSON.parse(await readFile(file, 'utf8'));
-  data.results[0].fee = '0';
-  await writeFile(file, JSON.stringify(data));
+  // Rewrite the archive with one changed result; record checksums stay valid, so only replay can notice.
+  const entries = [];
+  for (let h = 1n; h <= store.height(); h++) entries.push((await store.load(h))!);
+  await rm(paths.blocks, { recursive: true });
+  const altered = new BlockStore(paths.blocks);
+  for (const e of entries) {
+    await altered.save(e.block.header.height === 1n ? { ...e, results: e.results.map((r, i) => (i === 0 ? { ...r, fee: 0n } : r)) } : e);
+  }
   await assert.rejects(run('two'), /replayed results/);
   assert.deepEqual(await readdir(dir), [row.name]);
+
+  // A recovered observer retains its verified prefix in the activated generation.
+  const data = dirname(paths.state);
+  const generation = await snapshotGeneration(data, chainId);
+  await mkdir(generation.paths.state);
+  const recovered = new BlockStore(generation.paths.blocks);
+  for (const entry of entries) await recovered.save(entry);
+  await generation.publish();
+  const fresh = join(home, 'after-sync');
+  await mkdir(fresh);
+  const again = () => writeObserverDay(home, fresh, day, 'one', plan, end + 5000);
+  await assert.rejects(again(), /both the original and the activated/);
+  await rename(paths.blocks, join(home, 'old-blocks'));
+  await mkdir(paths.state, { recursive: true });
+  await writeFile(join(paths.state, 'state.json'), '{}');
+  await assert.rejects(again(), /both the original and the activated/);
+  await rm(join(paths.state, 'state.json'));
+  assert.deepEqual(await readdir(fresh), []);
+  assert.deepEqual(await again(), row);
+  assert.deepEqual(await readFile(join(fresh, row.name)), evidence);
+  assert.ok(!(await readdir(data)).includes('blocks'), 'export must not create a second store');
+  await writeFile(join(data, 'active-snapshot.json'), '{}');
+  await assert.rejects(again(), /snapshot activation marker/);
 });

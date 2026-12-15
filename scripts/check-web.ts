@@ -9,9 +9,15 @@ const root = join(import.meta.dirname, '..');
 const dist = join(root, 'apps/web/dist');
 const load = (file: string) => readFileSync(join(dist, file));
 const headers = load('_headers').toString();
-for (const required of ['X-Frame-Options: DENY', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer']) {
+for (const required of ['X-Frame-Options: DENY', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer',
+  'Strict-Transport-Security: max-age=31536000; includeSubDomains']) {
   assert.ok(headers.includes(required), required);
 }
+// The host serves this page with status 404. It must not be indexed or need inline code.
+const notFound = load('404.html').toString();
+assert.ok(notFound.includes('<meta name="robots" content="noindex">'));
+assert.ok(notFound.includes('href="/404.css"') && notFound.includes('href="/wallet.html"') && notFound.includes('href="/testnet/"'));
+assert.doesNotMatch(notFound, /<script|<style|style=/);
 for (const [name, original] of [
   ['protocol.txt', 'PROTOCOL.md'], ['launch.txt', 'docs/launch.md'],
   ['license.txt', 'LICENSE'],
@@ -94,7 +100,14 @@ for (const lang of [...languageKeys, 'wallet']) {
   const files = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map(m => m[1]));
   assert.ok(files.size, page);
   const size = [...files].reduce((sum, file) => sum + gzipSync(load(file)).length, 0);
-  const limit = !wallet ? 12_288 : 145_408;
+  // The wallet budget leaves about 4% above the 15 December 2026 build (110.1 KB). Post-quantum
+  // signing and verification, and scrypt for backups, load later from their own chunks and never count here.
+  const limit = !wallet ? 12_288 : 117_760;
   assert.ok(size <= limit, page + ' exceeds initial JS budget');
+  if (wallet) {
+    const lazy = readdirSync(join(dist, 'assets')).filter(file => /^wallet-crypto-.*\.js$/.test(file));
+    assert.equal(lazy.length, 1, 'post-quantum code is a separate chunk');
+    assert.ok(![...files].some(file => file.includes('wallet-crypto-')), 'the wallet page does not preload post-quantum code');
+  }
   if (lang === 'en' || wallet) console.log(page + ' initial JS ' + size + ' bytes gzip, budget ' + limit);
 }

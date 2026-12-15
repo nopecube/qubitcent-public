@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
 import {
-  chainIdOf, consSign, CTX, decodeTx, encodeAddress, fromHex, hex, LightClientError, paramsFromJson, parseGenesis, policyEquals,
+  chainIdOf, consSign, CTX, decodeBlock, decodeTx, encodeAddress, encodeBlock, fromHex, hex, LightClientError, paramsFromJson, parseGenesis, policyEquals,
   QC_SUITE_1, registryForProfile, verifyAccountProof,
 } from '@qubitcent/core';
 import type { AccountProof } from '@qubitcent/core';
@@ -220,6 +220,34 @@ export async function checkDevnetWallet(dir: string, basePort: number, deadline:
     return Response.json(data);
   };
   await assert.rejects(verifyWalletReceipt({ ...options, txHashHex: localId, fetchImpl: changedResult }), /Execution commitment/);
+
+  // A legacy server answers without proofs. Each of its claims must still match the certified header.
+  const legacyServer = (patch: { lookup?: (d: Record<string, unknown>) => unknown; block?: (d: Record<string, unknown>) => unknown }): typeof fetch =>
+    async (url, init) => {
+      const target = String(url);
+      if (target.endsWith(withProof)) return new Response(null, { status: 404 });
+      const response = await fetch(url, init);
+      const edit = target.endsWith(path) ? patch.lookup : target.includes('/block/') ? patch.block : undefined;
+      if (edit === undefined) return response;
+      const data = await response.json() as Record<string, unknown>;
+      const replaced = edit(data);
+      return typeof replaced === 'string' ? new Response(replaced) : Response.json(data);
+    };
+  const refuse = (fetchImpl: typeof fetch, pattern: RegExp) =>
+    assert.rejects(verifyWalletReceipt({ ...options, txHashHex: localId, fetchImpl }), pattern);
+  await refuse(legacyServer({ lookup: (d) => { d.index = Number(d.index) + 1; } }), /absent from its claimed position/);
+  await refuse(legacyServer({ lookup: (d) => { d.index = -1; } }), /Invalid transaction location/);
+  await refuse(legacyServer({ lookup: (d) => { d.height = '0'; } }), /Invalid transaction location/);
+  await refuse(legacyServer({ lookup: (d) => JSON.stringify({ ...d, padding: 'x'.repeat(130 * 1024) }) }), /byte budget/);
+  await refuse(legacyServer({
+    block: (d) => {
+      const block = decodeBlock(fromHex(String(d.blockHex)));
+      const tx = block.txs[0]!.slice();
+      tx[tx.length - 1]! ^= 1;
+      d.blockHex = hex(encodeBlock({ ...block, txs: [tx, ...block.txs.slice(1)] }));
+    },
+  }), /transaction commitment mismatch/);
+  await refuse(legacyServer({ block: (d) => { d.results = []; } }), /Invalid transaction result list/);
 }
 
 /** Follows checkDevnetWallet. The faucet has revealed its policy and account 09…09 already owns 17. */

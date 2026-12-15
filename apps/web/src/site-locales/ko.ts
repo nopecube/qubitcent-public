@@ -20,7 +20,6 @@ export default {
   faq: '자주 묻는 질문',
   wallet: '테스트 지갑',
   overview: '개요',
-  walletTitle: '연구용 지갑',
   stage: '공개 테스트넷 준비 중',
   title: '양자 시대의 디지털 현금',
   intro: "Qubitcent에서는 두 가지 양자내성 서명이 모두 필요합니다. 테스트에서는 한 사람이 가상 잔액으로 최대 32명에게 한 번에 송금할 수 있습니다.",

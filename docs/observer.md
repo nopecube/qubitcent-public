@@ -52,10 +52,13 @@ Use a separate, clean home. Obtain the approved testnet genesis, chain ID and a 
 
 This example keeps the incoming P2P listener local and dials external peers. Replace the example URLs, peer addresses, name and certificate paths with approved values. Relative certificate paths resolve from the observer home.
 
+Enable `archive` before the first start. The [30-day study](testnet-window.md) needs the full history from height 1 for each daily export. The default pruning window is 21 days. If an observer has already pruned history, restore and verify a complete archive before relying on it. Changing the setting cannot recover deleted blocks.
+
 ```json
 {
   "moniker": "observer-east",
   "validator": false,
+  "archive": true,
   "rpcMode": "observer",
   "rpcHost": "127.0.0.1",
   "rpcPort": 27657,
@@ -93,7 +96,7 @@ Forward only these exact GET targets. `H` is a positive decimal height without l
 | `/tx/ID?prove=1` | Devnet and testnet only. Committed location, result, signed transaction and both [receipt paths](signature-efficiency.md#compact-receipts) |
 | `/block/H` | Height, encoded `blockHex` and execution `results` for receipt verification |
 
-The observer hides pending transactions, signing state, peer count, trust-source lists and detailed finality reasons. It excludes SSE, metrics, mempool, block listings, standalone commits, snapshots and other unlisted routes. A pending transaction and an unknown transaction both return 404. A future or pruned light block also returns 404. A wallet can verify a receipt only when it has the necessary history and the signed successor at H+1.
+The observer hides pending transactions, signing state, peer count, trust-source lists and detailed finality reasons. It excludes SSE, metrics, mempool, block listings, standalone commits, snapshots and other unlisted routes. A pending transaction and an unknown transaction both return 404. A future or pruned light block also returns 404. A wallet can verify a receipt only when it has the necessary history and the signed successor at H+1. Set `archive: true` on a public observer: a non-archive node deletes heights older than the unbonding window (21 days by default).
 
 POST returns 405 before transaction admission, including requests using `Expect: 100-continue`. A GET with a body returns 400. HEAD is disabled. No read here submits a transaction or certifies that a payment is safe.
 

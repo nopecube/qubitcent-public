@@ -34,7 +34,6 @@ import {
 import type { Bytes, Genesis, SuiteKeys, TxBody } from '@qubitcent/core';
 import { createOpensslBackend } from '@qubitcent/core/openssl';
 import { DEFAULT_MEMPOOL_CONFIG, HaltError, Mempool, QubitcentApp, readSnapshot, writeSnapshot } from '../src/index.ts';
-import type { Snapshot } from '../src/index.ts';
 import { fixtureHeader1, policyOf } from '../../core/test/fixtures.ts';
 import { BIG_BALANCE, FIXTURE_AMOUNT, GENESIS_TIME_MS, RESERVE, SELF_BOND, SMALL_BALANCE, getAppFixture } from './app-fixture.ts';
 import type { AppFixture } from './app-fixture.ts';

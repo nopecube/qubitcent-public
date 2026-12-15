@@ -12,7 +12,7 @@ export default {
   hint: 'Compare both nodes. Use the same chain ID, name and checkpoint hash. These local processes share one computer.',
   skip: 'Skip to content', home: 'Home', menu: 'Navigation', language: 'Language',
   protocol: 'Protocol', testnet: 'Testnet', research: 'Research', faq: 'FAQ',
-  wallet: 'Test wallet', overview: 'Overview', walletTitle: 'Research wallet',
+  wallet: 'Test wallet', overview: 'Overview',
   stage: 'Public testnet in preparation',
   title: 'Digital cash for the quantum era',
   intro: "Qubitcent requires two post-quantum signatures. In tests, one sender can pay up to 32 recipients at once with simulated funds.",

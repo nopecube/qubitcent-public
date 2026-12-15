@@ -15,15 +15,28 @@ const polymod = (values: readonly number[]): number => {
   return chk >>> 0;
 };
 
-const expandHrp = (hrp: string): number[] => [
-  ...[...hrp].map((c) => c.charCodeAt(0) >>> 5),
-  0,
-  ...[...hrp].map((c) => c.charCodeAt(0) & 31),
-];
+/** BIP-173/350: one to 83 characters, each US-ASCII 33..126. Only then is char code = byte. */
+const checkHrp = (hrp: string): void => {
+  if (hrp.length === 0 || hrp.length > 83 || hrp !== hrp.toLowerCase()) throw new RangeError('hrp must be 1 to 83 lowercase characters');
+  for (let i = 0; i < hrp.length; i++) {
+    const c = hrp.charCodeAt(i);
+    if (c < 33 || c > 126) throw new RangeError('hrp character outside US-ASCII 33..126');
+  }
+};
+
+const expandHrp = (hrp: string): number[] => {
+  const high: number[] = [];
+  const low: number[] = [];
+  for (let i = 0; i < hrp.length; i++) {
+    high.push(hrp.charCodeAt(i) >>> 5);
+    low.push(hrp.charCodeAt(i) & 31);
+  }
+  return [...high, 0, ...low];
+};
 
 /** Encodes 5-bit words under a lowercase human-readable part. */
 export function bech32mEncode(hrp: string, words: readonly number[]): string {
-  if (hrp.length === 0 || hrp !== hrp.toLowerCase()) throw new RangeError('hrp must be non-empty lowercase');
+  checkHrp(hrp);
   for (const w of words) if (!Number.isInteger(w) || w < 0 || w > 31) throw new RangeError('word out of range');
   const mod = polymod([...expandHrp(hrp), ...words, 0, 0, 0, 0, 0, 0]) ^ CONST;
   const checksum = [0, 1, 2, 3, 4, 5].map((i) => (mod >>> (5 * (5 - i))) & 31);

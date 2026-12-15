@@ -36,6 +36,25 @@ test('shared scenarios carry only bounded public counts', () => {
 
 const load = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
 
+test('both participation links and social metadata follow the selected language', async () => {
+  const { overview, ogLocales } = await import('../discovery.ts');
+  const { homePath } = await import('../src/lib/localized-path.ts');
+  const template = await load('../index.html');
+  for (const lang of Object.keys(languages)) {
+    assert.ok(isLocale(lang));
+    const html = await overview(template, lang);
+    const links = html.match(/<a [^>]*data-t="opTitle"[^>]*>/g) ?? [];
+    assert.equal(links.length, 2);
+    for (const a of links) {
+      assert.ok(a.includes('href="' + homePath(lang) + 'testnet/"'));
+      assert.match(a, /\bdata-join\b/);
+    }
+    assert.ok(html.includes('property="og:locale" content="' + ogLocales[lang] + '"'));
+    const others = [...html.matchAll(/property="og:locale:alternate" content="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(others.sort(), Object.values(ogLocales).filter(id => id !== ogLocales[lang]).sort());
+  }
+});
+
 test('site translations, English templates and GitHub quickstarts cover the same language set', async () => {
   assert.equal(isLocale('constructor'), false);
   assert.equal(isLocale('__proto__'), false);

@@ -2,7 +2,7 @@
 // The libuv pool size must be set before anything uses the pool, so the node is imported only after it.
 process.env.UV_THREADPOOL_SIZE ??= '16';
 
-const USAGE = 'usage: node packages/node/src/main.ts --home <dir>';
+const USAGE = 'usage: node packages/node/src/main.ts [--check] --home <dir> | --version';
 
 const homeOf = (argv: string[]): string | null => {
   if (argv.length === 2 && argv[0] === '--home' && argv[1] !== '') return argv[1]!;
@@ -12,10 +12,31 @@ const homeOf = (argv: string[]): string | null => {
 
 const hostPort = (host: string, port: number): string => (host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`);
 
-const home = homeOf(process.argv.slice(2));
+const argv = process.argv.slice(2);
+if (argv.length === 1 && argv[0] === '--version') {
+  const { readFile } = await import('node:fs/promises');
+  const { version } = JSON.parse(await readFile(new URL('../../../package.json', import.meta.url), 'utf8')) as { version: string };
+  process.stdout.write(`qubitcent/${version} node ${process.versions.node} openssl ${process.versions.openssl}\n`);
+  process.exit(0);
+}
+// --check goes before or after the home: `--check --home <dir>` or `--home <dir> --check`.
+const check = argv[0] === '--check' || argv.at(-1) === '--check';
+const home = homeOf(argv[0] === '--check' ? argv.slice(1) : check ? argv.slice(0, -1) : argv);
 if (home === null) {
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
+}
+if (check) {
+  // Read-only preflight: no consensus, no network, no key contents.
+  const { checkNodeHome, formatChecks } = await import('./doctor.ts');
+  try {
+    const { text, failed } = formatChecks(home, await checkNodeHome(home));
+    process.stdout.write(text);
+    process.exit(failed ? 1 : 0);
+  } catch (e) {
+    process.stderr.write(`qubitcent node check: ${(e as Error).message}\n`);
+    process.exit(1);
+  }
 }
 
 const { QubitcentNode, loadNodeConfig } = await import('./index.ts');

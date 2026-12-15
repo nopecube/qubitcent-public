@@ -1,0 +1,26 @@
+# Weekly update proposals. Each pull request still needs the full checks and a
+# human review: a dependency change can alter signing, encoding or the website.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 5
+    groups:
+      # Cryptography libraries stay separate so each change gets its own review.
+      website-tooling:
+        patterns: ["vite", "@vitejs/*", "react", "react-dom", "@types/*", "@fontsource-variable/*"]
+      typescript:
+        patterns: ["typescript"]
+    labels: ["dependencies"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Istanbul
+    labels: ["dependencies", "ci"]

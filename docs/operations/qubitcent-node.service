@@ -1,0 +1,59 @@
+# Example systemd unit for a Qubitcent research node on Linux. Review every line before use.
+# Paths: the checkout in /opt/qubitcent, the node home in /var/lib/qubitcent, Node.js 24 in /usr/bin/node.
+#
+#   sudo install -m 0644 docs/operations/qubitcent-node.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now qubitcent-node
+#   journalctl -u qubitcent-node -f
+#
+# Run exactly one copy of a signer. Never start this unit on a second host with the same privval.
+
+[Unit]
+Description=Qubitcent research node
+Documentation=https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-operators.md
+After=network-online.target time-sync.target
+Wants=network-online.target
+# Three failed starts in ten minutes stop the retries. A halt, a damaged signer state or an expired
+# certificate needs an operator, not a restart loop.
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=qubitcent
+Group=qubitcent
+WorkingDirectory=/opt/qubitcent
+# The read-only preflight refuses to start on failures (runtime, config, genesis, permissions, TLS, ports, disk).
+ExecStartPre=/usr/bin/node /opt/qubitcent/packages/node/src/main.ts --check --home /var/lib/qubitcent
+ExecStart=/usr/bin/node /opt/qubitcent/packages/node/src/main.ts --home /var/lib/qubitcent
+# SIGTERM lets the node close its stores and signing journal.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=10
+UMask=0077
+LimitNOFILE=65536
+
+# Hardening. The node writes only to its home.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/qubitcent
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+# MemoryDenyWriteExecute stays off: V8 compiles JavaScript at run time.
+
+[Install]
+WantedBy=multi-user.target

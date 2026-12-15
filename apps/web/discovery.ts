@@ -2,7 +2,7 @@ import { headlineParts } from './src/lib/headline.ts';
 import { illustrate } from './illustrations.ts';
 import { readFileSync } from 'node:fs';
 import { languages, type Locale } from './src/language.ts';
-import { homePath } from './src/lib/localized-path.ts';
+import { homePath, ogLocales } from './src/lib/localized-path.ts';
 import type english from './src/site-locales/en.ts';
 
 const origin = 'https://qubitcent.org';
@@ -42,6 +42,8 @@ export function metaLinks(lang: Locale, suffix: string, name: string, descriptio
     '<link rel="canonical" itemprop="url" href="' + url + '">',
     ...locales.map(key => alternate(key, address(key) + suffix)), alternate('x-default', address('en') + suffix),
     '<meta property="og:url" content="' + url + '">',
+    '<meta property="og:locale" content="' + ogLocales[lang] + '">',
+    ...locales.filter(key => key !== lang).map(key => '<meta property="og:locale:alternate" content="' + ogLocales[key] + '">'),
     '<meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + escapeText(social) + '">',
     '<meta name="description" itemprop="description" content="' + escapeText(description) + '">',
@@ -65,7 +67,7 @@ export async function overview(template: string, lang: Locale) {
 }
 
 // Only update this date for material changes to the public pages, never on each build.
-const pageRevision = '2026-12-13';
+const pageRevision = { '': '2026-12-15', 'handover/': '2026-12-13', 'testnet/': '2026-12-14' };
 export const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  locales.flatMap(lang => ['', 'handover/', 'testnet/'].map(path => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + (path === 'testnet/' ? '2026-12-14' : pageRevision) + '</lastmod></url>')).join('\n') + '\n</urlset>\n';
-export { locales, homePath };
+  locales.flatMap(lang => Object.entries(pageRevision).map(([path, date]) => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + date + '</lastmod></url>')).join('\n') + '\n</urlset>\n';
+export { locales, homePath, ogLocales };

@@ -49,7 +49,11 @@ export class NodeClient {
   async submit(tx: Uint8Array): Promise<Record<string, unknown>> {
     const response = await this.request(this.url('/tx'), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: tx as BodyInit });
     const result = await readJson(response, 64 * 1024);
-    if (!response.ok || (result.code !== 'OK' && result.code !== 'M_DUPLICATE')) throw new Error(String(result.message ?? result.code ?? `RPC ${response.status}`));
+    if (!response.ok || (result.code !== 'OK' && result.code !== 'M_DUPLICATE')) {
+      // Show only text fields from the server; an object would print as "[object Object]".
+      const reason = typeof result.message === 'string' ? result.message : typeof result.code === 'string' ? result.code : `RPC ${response.status}`;
+      throw new Error(reason);
+    }
     return result;
   }
   async waitForTx(id: string, timeoutMs = 30_000, intervalMs = 700): Promise<Record<string, unknown>> {

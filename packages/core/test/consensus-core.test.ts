@@ -480,7 +480,7 @@ test('withUpdates: new validator priority, removal, unknown removal, empty resul
     { ...synthInfo(2, 1n), priority: -1000n },
   ]);
   const ps = wide.withUpdates([]).validators.map((v) => v.priority);
-  assert.ok(ps.every((p) => p >= -4n && p <= 4n), `rescaled priorities ${ps}`);
+  assert.ok(ps.every((p) => p >= -4n && p <= 4n), `rescaled priorities ${ps.join(',')}`);
 });
 
 test('validator set JSON round trip and strictness', () => {
@@ -556,7 +556,7 @@ test('header hash changes when any field changes', async () => {
 test('block round-trips through codec', async () => {
   const { f, b1, commitOf, evidence, mkBlock } = await setup();
   const commit = commitOf({ 0: 'nil', 1: 'commit', 2: 'commit' }); // one ABSENT, one NIL, two COMMIT
-  assert.deepEqual(commit.signatures.map((s) => s.flag).sort(), [1, 2, 2, 3]);
+  assert.deepEqual(commit.signatures.map((s) => s.flag).sort((x, y) => x - y), [1, 2, 2, 3]);
   const block = mkBlock({ commit, evidence: [evidence()], txs: [Uint8Array.of(1, 2, 3), new Uint8Array(0), new Uint8Array(300).fill(9)] });
   const bytes = encodeBlock(block);
   const back = decodeBlock(bytes);

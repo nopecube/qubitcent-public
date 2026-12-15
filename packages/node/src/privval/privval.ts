@@ -698,7 +698,7 @@ export class FilePrivVal {
     const token = randomBytes(8).toString('hex');
     const content: LockContent = { pid: process.pid, host: hostname(), timeMs: Date.now(), token };
     const create = (): void => {
-      const fd = openSync(path, 'wx');
+      const fd = openSync(path, 'wx', FILE_MODE);
       try {
         writeSync(fd, JSON.stringify(content));
         fsyncSync(fd);
@@ -728,7 +728,7 @@ export class FilePrivVal {
     if (!stale) throw new PrivValError('LOCKED', `${LOCK_FILE} is held by another process or machine`);
     const mutex = join(dir, RECLAIM_FILE);
     try {
-      closeSync(openSync(mutex, 'wx'));
+      closeSync(openSync(mutex, 'wx', FILE_MODE));
     } catch (e) {
       if (errno(e) === 'EEXIST') throw new PrivValError('LOCKED', `${RECLAIM_FILE} exists and its owner cannot be verified`);
       throw e;

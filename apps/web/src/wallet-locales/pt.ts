@@ -94,7 +94,7 @@ export default {
   protect: 'Proteja suas chaves',
   protectPassword: 'Proteger backups com senha',
   passwordLength: 'Use pelo menos 12 caracteres',
-  passwordHelp: 'Use a mesma senha para os dois arquivos. Guarde-os em locais seguros e separados.',
+  passwordHelp: 'Use a mesma senha para os dois arquivos. Quem tiver os dois arquivos e a senha controla a carteira, então guarde-os em locais seguros e separados.',
   download: 'Baixar backup criptografado {part}',
   recovery: 'Confira a recuperação',
   recoveryText: 'Reabra os arquivos salvos para verificar a recuperação antes de enviar ou receber fundos de teste.',

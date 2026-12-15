@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { link, mkdtemp, open, readFile, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { link, lstat, mkdtemp, open, readFile, rm, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { chainIdOf, decodeTx, headerHash, hex, parseGenesis, registryForProfile } from '@qubitcent/core';
 import { nodePaths } from './config.ts';
 import { reviewTestnetArchive } from './node.ts';
 import { BlockStore } from './store/block-store.ts';
 import { loadPlan } from './testnet-window.ts';
+import { activeSnapshotPaths } from './trust/snapshot-sync.ts';
 
 type Binding = Pick<Awaited<ReturnType<typeof loadPlan>>, 'chainId' | 'dates' | 'operators' | 'planSha256' | 'validators'>;
 
@@ -24,9 +25,23 @@ export async function writeObserverDay(home: string, dir: string, day: string, o
   if (!Number.isSafeInteger(start) || end > now) throw new Error('expected a closed UTC day');
   const paths = nodePaths(home);
   const genesis = parseGenesis(await readFile(paths.genesis, 'utf8'));
-  if (hex(chainIdOf(genesis)) !== plan.chainId) throw new Error('observer genesis differs from plan');
-  if (!(await stat(paths.blocks)).isDirectory()) throw new Error('expected a block archive');
-  const archive = new BlockStore(paths.blocks);
+  const chainId = chainIdOf(genesis);
+  if (hex(chainId) !== plan.chainId) throw new Error('observer genesis differs from plan');
+  // Match node startup without opening a writable state store. Never guess which
+  // history to publish if a second store was copied into a recovered home.
+  const active = await activeSnapshotPaths(dirname(paths.state), chainId);
+  if (active) {
+    const saved = await lstat(join(paths.state, 'state.json')).catch((e: NodeJS.ErrnoException) => {
+      if (e.code !== 'ENOENT') throw e;
+      return null;
+    });
+    if (saved || new BlockStore(paths.blocks).height() !== 0n) {
+      throw new Error('both the original and the activated snapshot stores contain data');
+    }
+  }
+  const blocks = (active ?? paths).blocks;
+  if (!(await stat(blocks, { throwIfNoEntry: false }))?.isDirectory()) throw new Error('expected a block archive');
+  const archive = new BlockStore(blocks);
   const roster = new Set(plan.validators);
   const registry = registryForProfile('testnet');
   const name = day + '.' + operator + '.ndjson';

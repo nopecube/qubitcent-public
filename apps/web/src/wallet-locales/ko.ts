@@ -94,7 +94,7 @@ export default {
   protect: '키 보호',
   protectPassword: '비밀번호로 백업 보호',
   passwordLength: '12자 이상 사용하세요',
-  passwordHelp: '두 파일에 같은 비밀번호를 사용하세요. 각 파일은 별도의 안전한 장소에 보관하세요.',
+  passwordHelp: '두 파일에 같은 비밀번호를 사용하세요. 두 파일과 비밀번호를 모두 가진 사람은 지갑을 제어할 수 있으므로 각 파일을 별도의 안전한 장소에 보관하세요.',
   download: '암호화된 백업 {part} 다운로드',
   recovery: '복구 확인',
   recoveryText: '테스트 자금을 주고받기 전에 저장한 파일을 다시 열어 복구할 수 있는지 확인하세요.',

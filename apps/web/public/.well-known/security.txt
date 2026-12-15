@@ -1,0 +1,6 @@
+# Qubitcent security contact (RFC 9116). Report privately; never in a public issue.
+Contact: https://github.com/nopecube/qubitcent-public/security/advisories/new
+Expires: 2027-06-30T00:00:00.000Z
+Preferred-Languages: en, tr
+Policy: https://github.com/nopecube/qubitcent-public/blob/main/SECURITY.md
+Canonical: https://qubitcent.org/.well-known/security.txt

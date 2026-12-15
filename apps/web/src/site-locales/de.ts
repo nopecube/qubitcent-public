@@ -20,7 +20,6 @@ export default {
   faq: 'Häufige Fragen',
   wallet: 'Test-Wallet',
   overview: 'Überblick',
-  walletTitle: 'Forschungswallet',
   stage: 'Öffentliches Testnetz in Vorbereitung',
   title: 'Digitales Geld im Quantenzeitalter',
   intro: "Qubitcent verlangt zwei Post-Quanten-Signaturen. Im Test kann ein Absender mit simuliertem Guthaben bis zu 32 Empfänger auf einmal bezahlen.",

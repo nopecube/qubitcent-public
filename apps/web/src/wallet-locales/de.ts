@@ -94,7 +94,7 @@ export default {
   protect: 'Schlüssel schützen',
   protectPassword: 'Sicherungen mit Passwort schützen',
   passwordLength: 'Mindestens 12 Zeichen verwenden',
-  passwordHelp: 'Verwenden Sie dasselbe Passwort für beide Dateien. Bewahren Sie die Dateien an getrennten, sicheren Orten auf.',
+  passwordHelp: 'Verwenden Sie dasselbe Passwort für beide Dateien. Wer beide Dateien und das Passwort hat, kontrolliert die Wallet. Bewahren Sie die Dateien daher an getrennten, sicheren Orten auf.',
   download: 'Verschlüsselte Sicherung {part} herunterladen',
   recovery: 'Wiederherstellung prüfen',
   recoveryText: 'Öffnen Sie die gespeicherten Dateien erneut und prüfen Sie die Wiederherstellung, bevor Sie Testguthaben senden oder empfangen.',

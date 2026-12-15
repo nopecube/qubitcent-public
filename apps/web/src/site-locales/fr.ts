@@ -20,7 +20,6 @@ export default {
   faq: 'FAQ',
   wallet: 'Portefeuille test',
   overview: 'Vue d’ensemble',
-  walletTitle: 'Portefeuille expérimental',
   stage: 'Réseau de test public en préparation',
   title: 'La monnaie numérique à l’ère quantique',
   intro: "Qubitcent exige deux signatures post-quantiques. En test, un expéditeur peut payer jusqu’à 32 destinataires à la fois avec des fonds fictifs.",

@@ -35,6 +35,11 @@ export interface NodeConfig {
   /** Paths to the required peer key, certificate and dedicated CA for non-loopback transport. */
   p2pTls?: { keyPath: string; certPath: string; caPath: string };
   validator: boolean;
+  /**
+   * Keep every block and verify the whole history on every start. When false (the default) the node
+   * starts from its newest verified checkpoint and prunes heights older than the unbonding window once
+   * a newer checkpoint exists. Set true for public observers, state-sync sources and evidence archives.
+   */
   archive: boolean;
   /** A snapshot is written every this many heights. */
   snapshotInterval: number;

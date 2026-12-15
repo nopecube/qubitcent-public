@@ -1,6 +1,6 @@
 /** node scripts/signature-cost.ts — synthetic devnet payments, temporary block files only. */
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as zlib from 'node:zlib';
 import {
@@ -123,7 +123,10 @@ async function storedBytes(transactions: DecodedTx[]) {
     assert.deepEqual(saved.results, result.txResults);
     assert.deepEqual(saved.events, result.events);
     assert.ok((await verifyCommit(backend, chainId, saved.validators, vote.blockId, header.height, saved.commit)).ok);
-    return (await stat(join(dir, 'block-1.json'))).size;
+    // The format 3 record plus the validator set files it refers to: every byte this height adds.
+    const sets = await readdir(join(dir, 'sets'));
+    const setBytes = (await Promise.all(sets.map(async (name) => (await stat(join(dir, 'sets', name))).size))).reduce((a, b) => a + b, 0);
+    return (await stat(join(dir, 'block-1.qcb'))).size + setBytes;
   } finally {
     for (const signer of signers) {
       signer.a.secretKey.fill(0);

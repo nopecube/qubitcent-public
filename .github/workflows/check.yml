@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request makes the older run pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     name: ${{ matrix.os }}
@@ -16,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-26]
+        # Validators and observers usually run on Linux.
+        os: [ubuntu-latest, windows-latest, macos-26]
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,12 +45,45 @@ jobs:
         run: npm run check:public-files
       - name: Typecheck
         run: npm run typecheck
+      # Type-aware rules (floating promises, exhaustive switches) give the same result on every OS.
+      - name: Lint
+        if: runner.os == 'Linux'
+        run: npm run lint
       - name: Check QCE-1 vectors
         run: npm run vectors
       - name: Build wallet
         run: npm run web:build
+      # Anyone can rebuild a release and compare hashes only if two builds are byte-identical.
+      - name: Check reproducible website build
+        if: runner.os == 'Linux'
+        run: npm run web:reproducible
+      - name: List runtime dependencies (CycloneDX SBOM)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          npm run -s sbom > "$RUNNER_TEMP/sbom.cdx.json"
+          node --input-type=commonjs - "$RUNNER_TEMP/sbom.cdx.json" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          const { components } = require(process.argv[2]);
+          console.log('### Runtime SBOM');
+          console.log(components.length + ' components: ' + components.map(c => c.name + '@' + c.version).join(', '));
+          NODE
       - name: Rehearse Windows signer recovery on NTFS
         if: runner.os == 'Windows'
         run: npm run drill:windows-recovery
       - name: Run tests
+        if: runner.os != 'Linux'
         run: npm test
+      # Linux runs the same suite once with line, branch and function coverage.
+      # Below the floors in scripts/test.ts the job fails.
+      - name: Run tests with coverage
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run test:coverage | tee coverage.txt
+          {
+            echo '### Test coverage (source files)'
+            echo '```'
+            sed -n '/start of coverage report/,/end of coverage report/p' coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

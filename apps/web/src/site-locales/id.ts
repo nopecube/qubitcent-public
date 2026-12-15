@@ -20,7 +20,6 @@ export default {
   faq: 'Tanya jawab',
   wallet: 'Dompet uji',
   overview: 'Ikhtisar',
-  walletTitle: 'Dompet riset',
   stage: 'Jaringan uji publik sedang disiapkan',
   title: 'Uang digital untuk era kuantum',
   intro: "Qubitcent mewajibkan dua tanda tangan pascakuantum. Dalam uji coba, satu pengirim dapat membayar hingga 32 penerima sekaligus dengan dana simulasi.",

@@ -70,13 +70,26 @@ The report's `chainId` covers canonical genesis. Its `rosterHash` covers the exa
 
 Each operator independently compares the release commit, signed artifact digests, chain ID, roster hash, public profile evidence, allocations, peer policy, reset rules and checkpoint procedure. Confirm the same manifest through separate channels and record signed acknowledgments outside the roster. Publish the manifest and review decisions with a UTC timestamp. A change to the manifest invalidates prior acknowledgments.
 
-Use a dedicated home on each host. Install the agreed `genesis.json` alongside a private `config.json`. Assign a unique `moniker`, authenticated `peers` and a dedicated peer CA with per-node certificates via `p2pTls`. Bind `rpcHost` explicitly to `127.0.0.1`. Keep full RPC and validator services private. Set `validator` to true only on the single authorized signer after the start decision. For the configuration fields see [node configuration](../packages/node/src/config.ts). A separate observer host uses `validator: false` and `rpcMode: "observer"`.
+Use a dedicated home on each host. Install the agreed `genesis.json` alongside a private `config.json`. Assign a unique `moniker`, authenticated `peers` and a dedicated peer CA with per-node certificates via `p2pTls`. Bind `rpcHost` explicitly to `127.0.0.1`. Keep full RPC and validator services private. Set `validator` to true only on the single authorized signer after the start decision. For the configuration fields see [node configuration](../packages/node/src/config.ts).
+
+Set `"validator": false`, `"rpcMode": "observer"` and `"archive": true` on each [public observer](observer.md) before the first start. Each daily report replays the archive from height 1. Pruning older blocks can interrupt the 30-day study.
 
 At the coordinated rehearsal start, each authorized operator runs the node on its own host.
 
 ```sh
+node packages/node/src/main.ts --check --home /private/operator-home
 node packages/node/src/main.ts --home /private/operator-home
 ```
+
+The first command is a read-only preflight. It checks the runtime, configuration, chain ID to compare with other operators, file metadata, peer addresses, certificate validity, RPC exposure, port availability, disk space and signing guards. It exits with status 1 on any failure. It checks for a validator key and signing state without reading their contents. On Windows, review access permissions separately. A passing check cannot confirm key validity, peer connectivity or permission to sign.
+
+Use distinct P2P and RPC ports. A port already in use produces a warning because a running node may own it. Before starting, identify the process holding that port and resolve any conflict. Preserve signing state and conflict records for review. `--version` prints the release, Node.js and OpenSSL versions for incident reports.
+
+On Linux, start from the [example systemd unit](operations/qubitcent-node.service). It runs the preflight before each start, stops retrying after three failed starts in ten minutes and restricts the process to its home. Adjust the paths and service account. Run exactly one copy of a signer.
+
+**Monitoring.** Full RPC serves `GET /metrics?format=prometheus` on loopback; observers never expose it. Scrape it from the same host. Suggested alerts: no new height for five minutes (`changes(qubitcent_height[5m]) == 0`), `qubitcent_halted == 1`, `qubitcent_signing_disabled == 1`, `qubitcent_signing_paused == 1` for more than a few blocks, `qubitcent_peers` below the agreed peer count, `qubitcent_catching_up == 1` for more than ten minutes, and low disk space. Repeat the preflight weekly to catch an expiring peer certificate.
+
+**Firewall.** Allow the P2P port only from the addresses of the configured peers, and keep the RPC port closed to the network. The node also refuses more than 16 inbound connections from one address (one IPv6 /64) that have not finished their TLS handshake, so a single host cannot hold every inbound slot.
 
 Publish a signed checkpoint once committed and compare it through two independently operated HTTPS observers at the same height. Confirm finality, current and upcoming voting power, receipt verification and stale-source handling. Rehearse outage, restart, storage loss and signer recovery. Withdraw service on disagreement, protect the last signing boundary and follow the [stop conditions](launch.md#stop-conditions). Record all failures. No one should begin the public 30-day window until the [opening criteria](launch.md#2-open-a-resettable-testnet) and a staffed reset have passed.
 

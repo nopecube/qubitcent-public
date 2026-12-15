@@ -94,7 +94,7 @@ export default {
   protect: 'Anahtarlarınızı koruyun',
   protectPassword: 'Yedekleri parolayla koru',
   passwordLength: 'En az 12 karakter kullanın',
-  passwordHelp: 'İki dosya için aynı parolayı kullanın. Dosyaları ayrı ve güvenli yerlerde saklayın.',
+  passwordHelp: 'İki dosya için aynı parolayı kullanın. İki dosyaya ve parolaya birlikte sahip olan cüzdanı kontrol eder; bu yüzden dosyaları ayrı ve güvenli yerlerde saklayın.',
   download: 'Şifreli {part} yedeğini indir',
   recovery: 'Kurtarmayı doğrulayın',
   recoveryText: 'Test bakiyesi göndermeden veya almadan önce kayıtlı dosyalarınızı yeniden açarak kurtarmayı doğrulayın.',

@@ -1,6 +1,6 @@
 import { WalletError } from './wallet-text.ts';
 import type { WalletMessage } from './wallet-text.ts';
-import { accountIdOf, equal, fromHex, LightClientError, policyHash, trustSource, U64_MAX } from '@qubitcent/core';
+import { accountIdOf, equal, fromHex, hex, LightClientError, policyHash, trustSource, U64_MAX } from '@qubitcent/core';
 import type { Bytes, Genesis, SuiteKeys } from '@qubitcent/core';
 import { walletPolicy } from '@qubitcent/wallet';
 import type { NodeStatus, verifyWalletAccount } from '@qubitcent/wallet';
@@ -74,6 +74,15 @@ export function matchesPolicy(account: AccountProof['account'], chainIdHex: stri
     : equal(policyHash(account.policy), policyHash(policy));
 }
 
+// A short public policy hint helps distinguish rotated keys at the same address.
+// The filename is for sorting only. Opening both encrypted files verifies the pair.
+export function backupFileName(address: string, part: 'A' | 'B', keys: SuiteKeys) {
+  const cut = address.lastIndexOf('1');
+  if (!/^t?qc1[a-z0-9]{8,}$/.test(address) || cut > 3) throw new RangeError('backup file name needs a bech32m address');
+  const hint = hex(policyHash(walletPolicy(keys)).subarray(0, 4));
+  return 'qubitcent-backup-' + address.slice(0, cut + 9) + '-' + hint + '-' + part + '.encrypted.json';
+}
+
 export function clearSecrets(keys?: SuiteKeys | null) {
   keys?.a.secretKey.fill(0);
   keys?.b.secretKey.fill(0);
@@ -86,6 +95,8 @@ export function pause(signal: AbortSignal, delay: number) {
       signal.removeEventListener('abort', cancel);
       resolve();
     }, delay);
+    // Like fetch, reject with the signal's own reason so callers can compare it with signal.reason.
+    // oxlint-disable-next-line typescript/prefer-promise-reject-errors
     function cancel() { clearTimeout(timer); reject(signal.reason); }
     signal.addEventListener('abort', cancel, { once: true });
   });
@@ -98,7 +109,7 @@ export function walletFetch(session: AbortSignal, rpc: typeof fetch = fetch, del
     const request = input instanceof Request ? input : null;
     const upstream = init?.signal ?? request?.signal;
     const signal = upstream ? AbortSignal.any([session, upstream]) : session;
-    const url = new URL(request?.url ?? String(input));
+    const url = new URL(request?.url ?? (input instanceof URL ? input.href : input as string));
     const method = init?.method ?? request?.method ?? 'GET';
     const attempts = method === 'GET' && /\/light\/[1-9][0-9]*$/.test(url.pathname) ? 11 : 1;
     for (let i = 1; ; i++) {

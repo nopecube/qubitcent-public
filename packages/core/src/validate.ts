@@ -112,7 +112,11 @@ function policyInForce(account: Account, tx: DecodedTx, chainId: Bytes): Policy 
   return account.policy;
 }
 
-/** The amount the body draws from the sender's balance, on top of the fee. */
+/**
+ * The amount the body draws from the sender's balance, on top of the fee.
+ * Every type is listed and there is no default: a new body type fails to compile until
+ * someone decides here whether it moves value out of the sender.
+ */
 function drawnAmount(body: TxBody): bigint {
   switch (body.type) {
     case 'TRANSFER_BATCH':
@@ -122,7 +126,10 @@ function drawnAmount(body: TxBody): bigint {
       return body.amount;
     case 'VALIDATOR_CREATE':
       return body.selfBond;
-    default:
+    case 'POLICY_ROTATE':
+    case 'VALIDATOR_ROTATE_KEY':
+    case 'VALIDATOR_UNBOND':
+    case 'UNKNOWN':
       return 0n;
   }
 }

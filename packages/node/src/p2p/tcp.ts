@@ -37,6 +37,27 @@ const DEDUPE_WINDOW = 10_000;
 const GOSSIP: ReadonlySet<P2PMessage['t']> = new Set(['TX', 'EVIDENCE', 'COMMIT_CONFLICT']);
 /** A peer that lets this much of our output pile up unread is dropped. */
 const MAX_SEND_BUFFER = 64 * 1024 * 1024;
+/**
+ * Inbound sockets one source may hold before its TLS handshake completes. Without it a single host could
+ * keep every inbound slot busy with idle sockets, each for up to HANDSHAKE_MS. A source is one IPv4
+ * address or one IPv6 /64. Loopback is exempt: local devnets and single-host trials dial from 127.0.0.1.
+ */
+export const MAX_PENDING_PER_SOURCE = 16;
+
+/** The rate-limit bucket of an inbound address: IPv4 as is, IPv6 by its /64; null for loopback. */
+export function sourceKey(address: string | undefined): string | null {
+  if (address === undefined) return null;
+  const v4 = address.startsWith('::ffff:') && isIP(address.slice(7)) === 4 ? address.slice(7) : address;
+  if (isIP(v4) === 4) return v4.startsWith('127.') ? null : v4;
+  const bare = v4.split('%')[0]!.toLowerCase();
+  if (isIP(bare) !== 6) return address;
+  const [head, tail] = bare.includes('::') ? bare.split('::') as [string, string] : [bare, null];
+  const left = head === '' ? [] : head.split(':');
+  const right = tail === null || tail === '' ? [] : tail.split(':');
+  const groups = [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right].map((g) => g.replace(/^0+(?=.)/, ''));
+  if (groups.slice(0, 7).every((g) => g === '0') && groups[7] === '1') return null;
+  return groups.slice(0, 4).join(':') + '::/64';
+}
 
 /** Return the next timeout delay, requiring bounded, size-aware progress after the original frame window. */
 export function frameReadNextDelayMs(frame: Pick<Conn, 'frameExpectedBytes' | 'buffered' | 'frameProgressBytes'>, elapsedMs: number): number | null {
@@ -136,6 +157,16 @@ export function parsePeerAddress(addr: string): { host: string; port: number } {
   return { host: m[1]!, port };
 }
 
+/** Validate the listener and dial targets before opening sockets, also used by --check. */
+export function peerTargets(host: string, peers: readonly string[], tls: boolean) {
+  const targets = [...new Set(peers)].map((addr) => ({ addr, ...parsePeerAddress(addr) }));
+  if (targets.length > MAX_CONNECTIONS_PER_DIRECTION) throw new RangeError('too many configured P2P peers');
+  if (!tls && (!isLoopback(host) || targets.some((p) => !isLoopback(p.host)))) {
+    throw new RangeError('P2P without TLS requires literal loopback listen and peer addresses');
+  }
+  return targets;
+}
+
 /**
  * P2P over TCP (Task 20 ruling 3). A frame is a u32 big-endian length and that many payload bytes; the
  * first frame each way is the handshake "QCP1" ‖ chain id ‖ u8 id length ‖ id. Every configured address
@@ -163,6 +194,9 @@ export class TcpTransport implements Transport {
   readonly #seenOrder: string[] = [];
   #seenHead = 0;
   #inboundConnections = 0;
+  /** Raw inbound sockets still in their TLS handshake, by remote address and port, with their source. */
+  readonly #pending = new Map<string, string>();
+  readonly #pendingBySource = new Map<string, number>();
   #bufferedBytes = 0;
   readonly #stats: TransportStats = { bytesIn: 0, bytesOut: 0, byType: {} };
   #closed = false;
@@ -182,12 +216,8 @@ export class TcpTransport implements Transport {
     const idB = idBytes(o.id);
     if (idB === null) throw new RangeError('p2p id must be 1-64 bytes of UTF-8');
     if (o.chainId.length !== CHAIN_ID_BYTES) throw new RangeError(`chain id must be ${CHAIN_ID_BYTES} bytes`);
-    const targets = [...new Set(o.peers)].map((addr) => ({ addr, ...parsePeerAddress(addr) }));
-    if (targets.length > MAX_CONNECTIONS_PER_DIRECTION) throw new RangeError('too many configured P2P peers');
     const host = o.host ?? '127.0.0.1';
-    if (o.tls === undefined && (!isLoopback(host) || targets.some((p) => !isLoopback(p.host)))) {
-      throw new RangeError('P2P without TLS requires literal loopback listen and peer addresses');
-    }
+    const targets = peerTargets(host, o.peers, o.tls !== undefined);
     if (o.tls !== undefined) {
       const own = new X509Certificate(o.tls.cert);
       if (own.ca || own.toLegacyObject().subject.CN !== o.id) throw new RangeError('P2P TLS leaf common name must equal the node id');
@@ -206,7 +236,11 @@ export class TcpTransport implements Transport {
     const t = new TcpTransport(o, idB, server);
     if (secureServer === null) server.on('connection', (socket) => t.#attach(socket, null));
     else {
-      secureServer.on('secureConnection', (socket) => t.#attach(socket, null));
+      secureServer.on('connection', (socket: Socket) => t.#admit(socket));
+      secureServer.on('secureConnection', (socket) => {
+        t.#settle(`${socket.remoteAddress}|${socket.remotePort}`);
+        t.#attach(socket, null);
+      });
       secureServer.on('tlsClientError', (_error, socket) => socket.destroy());
     }
     await new Promise<void>((resolve, reject) => {
@@ -326,6 +360,31 @@ export class TcpTransport implements Transport {
       d.timer = null;
       this.#dial(d);
     }, REDIAL_MS);
+  }
+
+  /** Counts a raw inbound socket against its source until its TLS handshake completes or it closes. */
+  #admit(socket: Socket): void {
+    const source = sourceKey(socket.remoteAddress);
+    if (source === null) return;
+    const n = this.#pendingBySource.get(source) ?? 0;
+    if (n >= MAX_PENDING_PER_SOURCE) {
+      this.#log('debug', `p2p: refusing inbound from ${source}: ${n} handshakes pending`);
+      socket.destroy();
+      return;
+    }
+    const id = `${socket.remoteAddress}|${socket.remotePort}`;
+    this.#pending.set(id, source);
+    this.#pendingBySource.set(source, n + 1);
+    socket.once('close', () => this.#settle(id));
+  }
+
+  #settle(id: string): void {
+    const source = this.#pending.get(id);
+    if (source === undefined) return;
+    this.#pending.delete(id);
+    const n = this.#pendingBySource.get(source)! - 1;
+    if (n > 0) this.#pendingBySource.set(source, n);
+    else this.#pendingBySource.delete(source);
   }
 
   #attach(socket: Socket, dial: DialTarget | null): Conn {

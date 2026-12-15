@@ -78,3 +78,62 @@ export class Metrics {
     return this.#blocks.map((b) => ({ ...b }));
   }
 }
+
+/** What the Prometheus text needs from GET /status and the transport; a subset, so tests can build it. */
+export interface PrometheusInput {
+  status: {
+    chainIdHex: string; chainName: string; moniker: string; version: string; height: string; step: string;
+    latestBlockTimeMs: string; catchingUp: boolean; peers: number; mempool: { txs: number; bytes: number };
+    signingPausedUntil?: string; signingDisabledReason?: string; invariants: 'ok' | 'violated';
+  };
+  summary: Record<string, MetricSummary>;
+  counts: Record<string, number>;
+  p2p: { bytesIn: number; bytesOut: number };
+}
+
+const label = (v: string): string => v.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
+const metricName = (v: string): string => v.replace(/[^a-zA-Z0-9_]/g, '_');
+
+/**
+ * Prometheus text exposition (format 0.0.4) for operator dashboards and alerts: height and block age,
+ * peers, mempool, halt and signing flags, timings and counters. Served on full RPC only, never by an observer.
+ */
+export function prometheusText(o: PrometheusInput): string {
+  const s = o.status;
+  const lines: string[] = [];
+  const metric = (name: string, type: 'gauge' | 'counter', help: string, samples: [string, number | string][]): void => {
+    lines.push(`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`);
+    for (const [labels, value] of samples) lines.push(`${name}${labels} ${value}`);
+  };
+  const flag = (b: boolean): number => (b ? 1 : 0);
+  metric('qubitcent_node_info', 'gauge', 'Node identity; the value is always 1.', [[
+    `{chain_id="${label(s.chainIdHex)}",chain_name="${label(s.chainName)}",moniker="${label(s.moniker)}",version="${label(s.version)}"}`, 1]]);
+  metric('qubitcent_height', 'gauge', 'Last committed height.', [['', s.height]]);
+  metric('qubitcent_latest_block_time_seconds', 'gauge', 'Header time of the last committed block, Unix seconds.',
+    [['', (Number(s.latestBlockTimeMs) / 1000).toFixed(3)]]);
+  metric('qubitcent_catching_up', 'gauge', '1 while the node is behind its peers.', [['', flag(s.catchingUp)]]);
+  metric('qubitcent_halted', 'gauge', '1 after a consensus halt; the node needs an operator.', [['', flag(s.step === 'HALTED')]]);
+  metric('qubitcent_signing_paused', 'gauge', '1 while a restarted signer waits for a verified commit.', [['', flag(s.signingPausedUntil !== undefined)]]);
+  metric('qubitcent_signing_disabled', 'gauge', '1 while signing is disabled, for example by the observer-only guard.',
+    [['', flag(s.signingDisabledReason !== undefined)]]);
+  metric('qubitcent_invariants_violated', 'gauge', '1 when the state invariant check failed.', [['', flag(s.invariants === 'violated')]]);
+  metric('qubitcent_peers', 'gauge', 'Connected P2P peers.', [['', s.peers]]);
+  metric('qubitcent_mempool_transactions', 'gauge', 'Transactions waiting in the mempool.', [['', s.mempool.txs]]);
+  metric('qubitcent_mempool_bytes', 'gauge', 'Bytes waiting in the mempool.', [['', s.mempool.bytes]]);
+  metric('qubitcent_p2p_bytes_total', 'counter', 'P2P bytes since start, frames and handshakes.',
+    [['{direction="in"}', o.p2p.bytesIn], ['{direction="out"}', o.p2p.bytesOut]]);
+  const timings = Object.entries(o.summary).sort(([a], [b]) => (a < b ? -1 : 1));
+  if (timings.length > 0) {
+    metric('qubitcent_timing_milliseconds', 'gauge', 'Recent timings by name (last 10,000 samples): p50, p95, p99 and max.',
+      timings.flatMap(([name, m]) => [
+        [`{name="${label(name)}",quantile="0.5"}`, m.p50], [`{name="${label(name)}",quantile="0.95"}`, m.p95],
+        [`{name="${label(name)}",quantile="0.99"}`, m.p99], [`{name="${label(name)}",quantile="1"}`, m.max],
+      ] as [string, number][]));
+  }
+  const counts = Object.entries(o.counts).sort(([a], [b]) => (a < b ? -1 : 1));
+  if (counts.length > 0) {
+    metric('qubitcent_events_total', 'counter', 'Engine and transport event counters since start.',
+      counts.map(([name, n]) => [`{name="${label(metricName(name))}"}`, n]));
+  }
+  return lines.join('\n') + '\n';
+}

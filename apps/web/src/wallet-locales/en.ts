@@ -94,7 +94,7 @@ export default {
   protect: 'Protect your keys',
   protectPassword: 'Protect backups with a password',
   passwordLength: 'Use at least 12 characters',
-  passwordHelp: 'Use the same password for both files. Store them in separate safe places.',
+  passwordHelp: 'Use the same password for both files. Anyone with both files and the password controls the wallet, so store them in separate safe places.',
   download: 'Download encrypted backup {part}',
   recovery: 'Check recovery',
   recoveryText: 'Open your saved files again to check recovery before sending or receiving test funds.',

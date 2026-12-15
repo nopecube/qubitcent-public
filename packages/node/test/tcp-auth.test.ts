@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFile, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { connect as connectTcp } from 'node:net';
+import type { Socket } from 'node:net';
 import { connect as connectTls } from 'node:tls';
 import { promisify } from 'node:util';
-import { TcpTransport } from '../src/p2p/tcp.ts';
+import { MAX_PENDING_PER_SOURCE, sourceKey, TcpTransport } from '../src/p2p/tcp.ts';
 import type { TcpTlsCredentials } from '../src/p2p/tcp.ts';
 
 const chainId = new Uint8Array(48);
@@ -121,4 +123,54 @@ test('mutual TLS requires the connecting peer to present a certificate from the 
     assert.equal(received, 0);
     assert.deepEqual(server.peers(), []);
   }
+});
+
+test('inbound sources are grouped by IPv4 address or IPv6 /64, and loopback is exempt', () => {
+  for (const loopback of ['127.0.0.1', '127.9.9.9', '::1', '0:0:0:0:0:0:0:1', '::ffff:127.0.0.1', undefined]) {
+    assert.equal(sourceKey(loopback), null, String(loopback));
+  }
+  assert.equal(sourceKey('203.0.113.9'), '203.0.113.9');
+  assert.equal(sourceKey('::ffff:203.0.113.9'), '203.0.113.9');
+  assert.equal(sourceKey('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(sourceKey('2001:0db8:0000:0000:ffff::7'), '2001:db8:0:0::/64', 'one /64 is one source');
+  assert.notEqual(sourceKey('2001:db8:0:1::1'), sourceKey('2001:db8:0:2::1'));
+  assert.equal(sourceKey('fe80::1%en0'), 'fe80:0:0:0::/64');
+});
+
+// A second, non-loopback address of this machine makes the connections count against a real source.
+const lan = Object.values(networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address;
+
+test('one source cannot hold more than its share of pending TLS handshakes', {
+  ...withOpenSsl, skip: withOpenSsl.skip || (lan === undefined ? 'no non-loopback IPv4 address' : false),
+}, async (t) => {
+  const leaf = await testCa(t);
+  const server = await TcpTransport.listen({ id: 'alpha', host: '0.0.0.0', port: 0, peers: [], chainId, tls: await leaf('alpha') });
+  t.after(() => server.close());
+  const sockets: Socket[] = [];
+  t.after(() => { for (const s of sockets) s.destroy(); });
+  const open = async (): Promise<{ socket: Socket; closed: () => boolean }> => {
+    const socket = connectTcp(server.port(), lan!);
+    sockets.push(socket);
+    let closed = false;
+    socket.on('error', () => undefined);
+    socket.on('close', () => { closed = true; });
+    await new Promise((resolve) => socket.once('connect', resolve));
+    return { socket, closed: () => closed };
+  };
+  const idle: { socket: Socket; closed: () => boolean }[] = [];
+  for (let i = 0; i < MAX_PENDING_PER_SOURCE; i++) idle.push(await open());
+  const extra = await open();
+  await waitFor(() => extra.closed());
+  await sleep(200);
+  assert.ok(idle.every((s) => !s.closed()), 'sockets within the limit wait for their handshake');
+  // A configured peer on another source still gets in while the first source is at its limit.
+  const beta = await TcpTransport.listen({ id: 'beta', port: 0, peers: [`127.0.0.1:${server.port()}`], chainId, tls: await leaf('beta') });
+  t.after(() => beta.close());
+  await waitFor(() => server.peers().includes('beta'));
+  // Closing pending sockets frees their slots.
+  for (const s of idle) s.socket.destroy();
+  await waitFor(() => idle.every((s) => s.closed()));
+  const again = await open();
+  await sleep(200);
+  assert.equal(again.closed(), false);
 });

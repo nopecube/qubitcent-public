@@ -94,7 +94,7 @@ export default {
   protect: 'Protéger vos clés',
   protectPassword: 'Protéger les sauvegardes par mot de passe',
   passwordLength: 'Utilisez au moins 12 caractères',
-  passwordHelp: 'Utilisez le même mot de passe pour les deux fichiers. Conservez-les dans deux endroits sûrs et distincts.',
+  passwordHelp: 'Utilisez le même mot de passe pour les deux fichiers. Quiconque possède les deux fichiers et le mot de passe contrôle le portefeuille : conservez-les dans deux endroits sûrs et distincts.',
   download: 'Télécharger la sauvegarde chiffrée {part}',
   recovery: 'Tester la restauration',
   recoveryText: 'Rouvrez les fichiers enregistrés pour tester la restauration avant d’envoyer ou de recevoir des fonds de test.',

@@ -10,8 +10,10 @@
   ],
   "scripts": {
     "test": "node scripts/test.ts",
+    "test:coverage": "node scripts/test.ts --coverage",
     "check:public-files": "node scripts/check-public-files.ts",
     "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint --type-aware --deny-warnings packages apps/web scripts",
     "genesis:launch-check": "node scripts/genesis-launch.ts",
     "genesis:review": "node scripts/genesis-review.ts",
     "drill:windows-recovery": "node scripts/windows-signer-recovery.ts",
@@ -21,10 +23,15 @@
     "vectors": "node packages/cli/src/main.ts vectors check",
     "vectors:gen": "node packages/cli/src/main.ts vectors gen",
     "web:dev": "npm run -w @qubitcent/web dev",
-    "web:build": "npm run -w @qubitcent/web build"
+    "web:build": "npm run -w @qubitcent/web build",
+    "web:reproducible": "node scripts/check-reproducible.ts",
+    "site:bundle": "node scripts/site-bundle.ts",
+    "sbom": "npm sbom --sbom-format cyclonedx --sbom-type application --omit dev"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2008",
     "typescript": "^7.0.2"
   }
 }

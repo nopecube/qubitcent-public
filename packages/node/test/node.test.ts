@@ -1282,6 +1282,59 @@ test('POST /tx above 48 KiB returns E_SIZE; above 128 KiB 413 and a closed conne
   }
 });
 
+test('rpc: loopback full RPC refuses foreign Host names used for DNS rebinding', async () => {
+  const { rpc, port, broadcasts } = await rpcAlone();
+  const observer = await rpcAlone(FIXED_STATUS, 'observer');
+  try {
+    for (const [host, allowed] of [
+      [`127.0.0.1:${port}`, true],
+      [`localhost:${port}`, true],
+      ['[::1]', true],
+      ['wallet.localhost:5173', true],
+      ['evil.example', false],
+      [`evil.example:${port}`, false],
+      ['127.0.0.1.evil.example', false],
+      ['localhost.evil.example', false],
+    ] as const) {
+      const r = await http(port, 'GET', '/status', { headers: { Host: host, Origin: 'https://evil.example' } });
+      assert.equal(r.status, allowed ? 200 : 403, host);
+      assert.equal(r.headers['access-control-allow-origin'], undefined, host);
+      if (!allowed) assert.deepEqual(r.json, { code: 'HOST_NOT_ALLOWED' }, host);
+    }
+    const post = await http(port, 'POST', '/tx', { headers: { Host: 'evil.example' }, body: new Uint8Array(16) });
+    assert.deepEqual([post.status, post.json], [403, { code: 'HOST_NOT_ALLOWED' }]);
+    assert.equal(broadcasts.length, 0);
+    // A TLS gateway forwards the public name to an observer, which serves public reads only.
+    assert.equal((await http(observer.port, 'GET', '/status', { headers: { Host: 'observer.example' } })).status, 200);
+  } finally {
+    await rpc.close();
+    await observer.rpc.close();
+  }
+});
+
+test('rpc: full RPC exposes Prometheus metrics; an observer does not', async () => {
+  const { rpc, port, source } = await rpcAlone({ ...FIXED_STATUS, height: '42', peers: 3, step: 'HALTED', latestBlockTimeMs: '1797300000500' });
+  const observer = await rpcAlone(FIXED_STATUS, 'observer');
+  try {
+    source.metrics.observe('verify_ms', 4);
+    source.metrics.count('votes signed');
+    const r = await http(port, 'GET', '/metrics?format=prometheus');
+    assert.equal(r.status, 200);
+    assert.equal(r.headers['content-type'], 'text/plain; version=0.0.4; charset=utf-8');
+    for (const line of ['qubitcent_height 42', 'qubitcent_peers 3', 'qubitcent_halted 1', 'qubitcent_catching_up 0',
+      'qubitcent_latest_block_time_seconds 1797300000.500', 'qubitcent_timing_milliseconds{name="verify_ms",quantile="0.95"} 4',
+      'qubitcent_events_total{name="votes_signed"} 1', 'qubitcent_p2p_bytes_total{direction="in"} 0', '# TYPE qubitcent_height gauge']) {
+      assert.ok(r.text.split('\n').includes(line), line);
+    }
+    assert.match(r.text, /^qubitcent_node_info\{chain_id="",chain_name="qubitcent-app-test",moniker="rpc-test",version="[^"]+"\} 1$/m);
+    assert.equal((await http(port, 'GET', '/metrics')).json.p2p.bytesIn, 0, 'JSON stays the default');
+    assert.equal((await http(observer.port, 'GET', '/metrics?format=prometheus')).status, 404);
+  } finally {
+    await rpc.close();
+    await observer.rpc.close();
+  }
+});
+
 test('rpc: CORS, routing errors, parameters, duplicates and the event stream', async () => {
   const { rpc, port, broadcasts, f, stateStore } = await rpcAlone();
   try {
@@ -1451,7 +1504,9 @@ const getRun = (): Promise<Run> =>
     const c = await getChainFx();
     const home = await makeHome({
       genesis: c.genesis,
-      config: { moniker: 'a', validator: true, snapshotInterval: 2, engine: t.config },
+      // An archive: later tests read, copy and serve its whole history (a pruning node would drop
+      // block 1, whose genesis time is years before the other blocks).
+      config: { moniker: 'a', validator: true, archive: true, snapshotInterval: 2, engine: t.config },
       keys: [c.core.cons[0]!, c.newConsKeys],
     });
     const homeAtRotation = join(await tmp('qc-home-r-'), 'home');
@@ -1574,8 +1629,23 @@ test('rpc: observer preserves committed receipt and light client evidence after 
   const r = await getRun();
   const work = join(await tmp('qc-observer-'), 'home');
   copyHome(r.home, work);
+  // Startup replays and indexes history in one pass: each stored block is read once.
+  const reads = new Map<bigint, number>();
+  const original = BlockStore.prototype.load;
+  const counting = t.mock.method(BlockStore.prototype, 'load', function (this: BlockStore, h: bigint) {
+    reads.set(h, (reads.get(h) ?? 0) + 1);
+    return original.call(this, h);
+  });
   const node = await startHome(work, { validator: false, rpcMode: 'observer' });
+  counting.mock.restore();
   try {
+    // Before the change every height was read twice (replay, then indexing). Consensus startup may
+    // still read the newest blocks again; older history must be read exactly once.
+    const top = node.blocks.height();
+    const again = [...reads].filter(([h, n]) => n > 1 && h < top - 1n).map(([h, n]) => `${h}:${n}`);
+    console.log(`startup block reads: ${JSON.stringify(Object.fromEntries([...reads].map(([h, n]) => [String(h), n])))}`);
+    assert.ok(reads.size >= Number(top) && top > 2n, 'the restarted node replayed stored history');
+    assert.deepEqual(again, [], 'older history is read once during startup');
     const read = (target: string) => http(node.rpcPort(), 'GET', target);
     const tx = r.committed.json;
     assert.equal((await read('/status')).json.rpcMode, 'observer');
@@ -1758,6 +1828,83 @@ test('AppHash and validator updates are identical after state save/load and repl
   assert.ok(e instanceof StoreError && e.code === 'APPHASH_MISMATCH', `the start fails with APPHASH_MISMATCH: ${String(e)}`);
 });
 
+test('a pruning node keeps the retention window and restarts from its newest checkpoint', SLOW, async (t) => {
+  const c = await getChainFx();
+  const timing = await getTiming();
+  // A short unbonding window (4 s) so pruning starts within seconds; the rules are the production ones.
+  const params = { ...paramsToJson(DEFAULT_PARAMS), unbondingMs: '4000', evidenceMaxAgeMs: '4000', trustPeriodMs: '3000' };
+  const genesis: Genesis = { ...c.genesis, chainName: 'qubitcent-prune-test', genesisTimeMs: Date.now(), params };
+  const home = await makeHome({
+    genesis, config: { moniker: 'pruner', validator: true, snapshotInterval: 2, engine: timing.config }, keys: [c.core.cons[0]!],
+  });
+  const node = await startHome(home);
+  try {
+    await waitFor('pruned history', () => node.blocks.base() > 4n, 60 * heightBudget(timing));
+    const base = node.blocks.base();
+    assert.equal(await node.blocks.load(base - 1n), null);
+    assert.equal((await http(node.rpcPort(), 'GET', `/block/${base - 1n}`)).status, 404, 'a pruned height is gone from RPC');
+    assert.equal((await http(node.rpcPort(), 'GET', `/block/${base}`)).status, 200);
+  } finally {
+    await node.stop();
+  }
+  const blocksDir = join(home, 'data', 'blocks');
+  const stateDir = join(home, 'data', 'state');
+  const store = new BlockStore(blocksDir);
+  const top = store.height();
+  const base = store.base();
+  const checkpoints = (await new StateStore(stateDir).snapshotHeights()).filter((h) => h <= top);
+  assert.ok(base <= checkpoints[1]!, `heights from the second-newest checkpoint (${checkpoints[1]}) up are kept; base ${base}`);
+  assert.ok((await readdir(blocksDir)).every((n) => n === 'sets' || BigInt(/^block-(\d+)\.qcb$/.exec(n)![1]!) >= base));
+
+  // A restart reads full blocks only from the checkpoint up; older heights come from record metadata.
+  const checkpoint = (await new StateStore(stateDir).snapshotHeights()).find((h) => h < top)!;
+  const full = new Set<bigint>();
+  const original = BlockStore.prototype.load;
+  const counting = t.mock.method(BlockStore.prototype, 'load', function (this: BlockStore, h: bigint) {
+    full.add(h);
+    return original.call(this, h);
+  });
+  const saved = await new StateStore(stateDir).load();
+  const restarted = await startHome(home, { validator: false });
+  counting.mock.restore();
+  try {
+    assert.equal(restarted.app.info().lastHeight, top);
+    assert.equal(hex(restarted.app.info().lastAppHash), hex(saved!.appHash));
+    assert.equal(restarted.blocks.base(), base);
+    assert.deepEqual([...full].filter((h) => h < checkpoint), [], `no full read below checkpoint ${checkpoint}`);
+    assert.ok(full.has(top), 'the newest height was verified');
+  } finally {
+    await restarted.stop();
+  }
+
+  const startCode = async (patch: Partial<NodeConfig> = {}) => {
+    const e = await startError(home, { validator: false, ...patch });
+    return e instanceof StoreError ? e.message : `not a StoreError: ${String(e)}`;
+  };
+  // A checkpoint that disagrees with the signed header after it stops the start.
+  const snapshotPath = join(stateDir, 'snapshots', `snapshot-${checkpoint}.json`);
+  const good = await readFile(snapshotPath, 'utf8');
+  const parsed = JSON.parse(good) as { height: string; appHash: string; state: string };
+  // The state Merkle root does not include the clock. Check it against block H independently.
+  const clock = JSON.parse(parsed.state) as { lastBlockTimeMs: string };
+  clock.lastBlockTimeMs = String(BigInt(clock.lastBlockTimeMs) - 1n);
+  await writeFile(snapshotPath, JSON.stringify({ ...parsed, state: JSON.stringify(clock) }));
+  assert.match(await startCode(), /^APPHASH_MISMATCH: .*checkpoint .*block time/);
+  await writeFile(snapshotPath, JSON.stringify({ ...parsed, appHash: '00'.repeat(48) }));
+  assert.match(await startCode(), /^APPHASH_MISMATCH: .*checkpoint .* does not match the AppHash/);
+  const other = (await new StateStore(stateDir).snapshotHeights()).find((h) => h !== checkpoint)!;
+  const otherState = (JSON.parse(await readFile(join(stateDir, 'snapshots', `snapshot-${other}.json`), 'utf8')) as { state: string }).state;
+  await writeFile(snapshotPath, JSON.stringify({ ...parsed, state: otherState }));
+  assert.match(await startCode(), /^APPHASH_MISMATCH: .*snapshot app hash mismatch/);
+  await writeFile(snapshotPath, '{');
+  assert.match(await startCode(), /^CORRUPT: checkpoint/);
+  await writeFile(snapshotPath, good);
+  // An archive cannot start from pruned history, and neither can a node without a usable checkpoint.
+  assert.match(await startCode({ archive: true }), /^MISSING_BLOCKS: .*archive needs the history from height 1/);
+  for (const h of await new StateStore(stateDir).snapshotHeights()) await rm(join(stateDir, 'snapshots', `snapshot-${h}.json`));
+  assert.match(await startCode(), /^MISSING_BLOCKS: .*no checkpoint/);
+});
+
 test('start() resumes from the block store at H and enters H+1 with vals(H+1) and vals(H+2)', SLOW, async () => {
   const r = await getRun();
   const h = r.rotationHeight;
@@ -1825,7 +1972,7 @@ test('snapshot H=10 is saved by default and backfilled only after complete verif
   const t = await getTiming();
   const home = await makeHome({
     genesis: c.genesis,
-    config: { moniker: 'bootstrap', validator: true, engine: t.config },
+    config: { moniker: 'bootstrap', validator: true, archive: true, engine: t.config },
     keys: [c.core.cons[0]!],
   });
   const node = await startHome(home);
@@ -1836,8 +1983,8 @@ test('snapshot H=10 is saved by default and backfilled only after complete verif
   }
   const path = join(home, 'data', 'state', 'snapshots', 'snapshot-10.json');
   const expected = await readFile(path, 'utf8');
-  const successorPath = join(home, 'data', 'blocks', 'block-11.json');
-  const successor = await readFile(successorPath, 'utf8');
+  const successorPath = join(home, 'data', 'blocks', 'block-11.qcb');
+  const successor = await readFile(successorPath);
   await rm(path); // A pre-upgrade store without the short checkpoint.
   await writeFile(successorPath, '{}');
   const error = await startError(home, { validator: false });
@@ -1968,7 +2115,7 @@ test('snapshot sync verifies and promotes a locally replayed generation that can
     ignoreCompactEncoding = false;
     await assert.rejects(readFile(join(home, 'data', 'active-snapshot.json')), { code: 'ENOENT' });
     assert.equal((await readdir(join(home, 'data'))).some((name) => name.startsWith('snapshot-sync-')), false);
-    assert.deepEqual(await readdir(join(home, 'data', 'blocks')), []);
+    await assert.rejects(readdir(join(home, 'data', 'blocks')), { code: 'ENOENT' }, 'no original block store was created');
 
     servedSnapshot = snapshot;
     exposeTooNewLatest = true;
@@ -2015,7 +2162,7 @@ test('snapshot sync verifies and promotes a locally replayed generation that can
       await sleep(500);
       assert.equal(observer.blocks.height(), 0n, 'the fresh observer did not sign an empty-fork block');
       await assert.rejects(readFile(join(observerHome, 'data', 'active-snapshot.json')), { code: 'ENOENT' });
-      assert.deepEqual(await readdir(join(observerHome, 'data', 'blocks')), [], 'failed staging data was discarded');
+      await assert.rejects(readdir(join(observerHome, 'data', 'blocks')), { code: 'ENOENT' }, 'failed staging data was discarded');
       const reopened = await FilePrivVal.open(join(observerHome, 'privval'), createOpensslBackend());
       await reopened.close();
     } finally {
@@ -2160,10 +2307,32 @@ test('main.ts prints its line, serves RPC and exits 0 on an IPC shutdown; bad ar
   let usageErr = '';
   usage.stderr!.on('data', (x: Buffer) => (usageErr += x.toString('utf8')));
   assert.equal(await new Promise((r) => usage.on('exit', r)), 2);
-  assert.match(usageErr, /usage: node packages\/node\/src\/main\.ts --home <dir>/);
+  assert.match(usageErr, /usage: node packages\/node\/src\/main\.ts \[--check\] --home <dir> \| --version/);
   const missing = fork(main, ['--home', join(home, 'nope')], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
   let missingErr = '';
   missing.stderr!.on('data', (x: Buffer) => (missingErr += x.toString('utf8')));
   assert.equal(await new Promise((r) => missing.on('exit', r)), 1);
   assert.match(missingErr, /config\.json/);
+  // --version and the read-only --check, which never starts the node.
+  const run = async (args: string[]): Promise<{ code: unknown; out: string }> => {
+    const p = fork(main, args, { stdio: ['ignore', 'pipe', 'ignore', 'ipc'] });
+    let text = '';
+    p.stdout!.on('data', (x: Buffer) => (text += x.toString('utf8')));
+    const code = await new Promise((r) => p.on('exit', r));
+    return { code, out: text };
+  };
+  const version = await run(['--version']);
+  assert.equal(version.code, 0);
+  assert.match(version.out, /^qubitcent\/\d+\.\d+\.\d+ node \d+\.\d+\.\d+ openssl \S+\n$/);
+  for (const args of [['--check', '--home', home], ['--home', home, '--check']]) {
+    const checked = await run(args);
+    assert.match(checked.out, /^qubitcent node check: /, args.join(' '));
+    assert.match(checked.out, /\n  ok    config +moniker m,/);
+    assert.match(checked.out, /\nresult: \d+ failure\(s\), \d+ warning\(s\)\n$/);
+    assert.equal(checked.code, /result: 0 failure/.test(checked.out) ? 0 : 1);
+  }
+  const broken = await run(['--check', '--home', join(home, 'nope')]);
+  assert.equal(broken.code, 1);
+  assert.match(broken.out, /fail  config/);
+  assert.equal((await run(['--check', '--check', '--home', home])).code, 2, 'a repeated flag is a usage error');
 });

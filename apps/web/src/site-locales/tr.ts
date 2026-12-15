@@ -12,7 +12,7 @@ export default {
   hint: 'İki düğümü karşılaştırın. Ağ kimliği, adı ve kontrol noktası özeti aynı olmalı. Bu iki süreç tek bilgisayarda çalışır.',
   skip: 'İçeriğe geç', home: 'Ana sayfa', menu: 'Menü', language: 'Dil',
   protocol: 'Protokol', testnet: 'Test ağı', research: 'Araştırma', faq: 'Sık sorulanlar',
-  wallet: 'Test cüzdanı', overview: 'Genel bakış', walletTitle: 'Araştırma cüzdanı',
+  wallet: 'Test cüzdanı', overview: 'Genel bakış',
   stage: 'Herkese açık test ağı hazırlanıyor',
   title: 'Kuantum çağı için dijital nakit',
   intro: "Qubitcent’te iki kuantum sonrası imza zorunludur. Testlerde bir gönderen, sanal bakiyeyle tek seferde en fazla 32 alıcıya ödeme yapabilir.",

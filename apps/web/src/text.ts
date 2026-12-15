@@ -1,5 +1,5 @@
 import { headlineParts } from './lib/headline.ts';
-import { homePath } from './lib/localized-path.ts';
+import { homePath, ogLocales } from './lib/localized-path.ts';
 import english from './site-locales/en.ts';
 import { chooseLanguage, languages, locale, onLanguage, isLocale, type Locale } from './language.ts';
 
@@ -43,6 +43,11 @@ function render(lang: Locale, strings: Strings) {
   if (!wallet && import.meta.env.PROD) {
     if (location.pathname !== path) history.replaceState(history.state, '', path + location.search + location.hash);
     document.querySelector<HTMLAnchorElement>('#handover')!.href = path + 'handover/';
+    const alternates = Object.values(ogLocales).filter(id => id !== ogLocales[lang]);
+    document.querySelector<HTMLMetaElement>('meta[property="og:locale"]')!.content = ogLocales[lang];
+    document.querySelectorAll<HTMLMetaElement>('meta[property="og:locale:alternate"]').forEach((meta, index) => {
+      meta.content = alternates[index]!;
+    });
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!;
     canonical.href = new URL(path, canonical.href).href;
     document.querySelector<HTMLMetaElement>('meta[property="og:url"]')!.content = canonical.href;
@@ -56,13 +61,13 @@ function render(lang: Locale, strings: Strings) {
     emphasis.textContent = accent;
     document.querySelector('h1')!.replaceChildren(start, emphasis, end);
   }
-  document.title = wallet ? strings.walletTitle + ' · Qubitcent' : 'Qubitcent — ' + strings.title;
+  document.title = wallet ? strings.wallet + ' · Qubitcent' : 'Qubitcent — ' + strings.title;
   document.querySelectorAll<HTMLElement>('[data-t]').forEach(el => { el.textContent = strings[el.dataset.t as Key]; });
   document.querySelectorAll<HTMLElement>('[data-aria]').forEach(el => { el.setAttribute('aria-label', strings[el.dataset.aria as Key]); });
   for (const fn of listeners) fn(strings);
 }
 
-onLanguage(async lang => {
+async function applyLanguage(lang: typeof locale): Promise<void> {
   select.value = lang;
   document.querySelector('#current')!.textContent = lang.slice(0, 2).toUpperCase();
   try {
@@ -74,4 +79,7 @@ onLanguage(async lang => {
     error.hidden = false;
     chooseLanguage('en');
   }
-});
+}
+
+// Listeners return nothing. A failed catalog load is handled inside applyLanguage.
+onLanguage(lang => { void applyLanguage(lang); });

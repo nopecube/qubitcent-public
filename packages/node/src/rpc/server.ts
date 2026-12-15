@@ -13,6 +13,7 @@ import { checkRpcMode, defaultLogger } from '../config.ts';
 import type { Logger, RpcMode } from '../config.ts';
 import type { Mempool } from '../mempool/mempool.ts';
 import type { TxGossip } from '../p2p/tx-gossip.ts';
+import { prometheusText } from '../metrics.ts';
 import type { Metrics } from '../metrics.ts';
 import type { P2PMessage } from '../p2p/messages.ts';
 import type { TransportStats } from '../p2p/tcp.ts';
@@ -118,6 +119,12 @@ const MAX_OBSERVER_REQUESTS = 4;
 const MAX_OBSERVER_RESPONSE_BYTES = 16 * 1024 * 1024; // The wallet's per-response verification budget.
 const MAX_CONNECTIONS = 128;
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+/**
+ * Browsers always send Host. On a loopback socket any other name means a web page pointed its
+ * own domain at this address (DNS rebinding) and could read replies or submit transactions.
+ */
+const LOOPBACK_HOST = /^(localhost|[a-z0-9-]+\.localhost|127(\.[0-9]{1,3}){3}|\[::1\])(:[0-9]{1,5})?$/i;
+const loopbackBind = (host: string): boolean => host === 'localhost' || host === '::1' || /^127(\.[0-9]{1,3}){3}$/.test(host);
 const DEC = /^(0|[1-9][0-9]{0,19})$/;
 const HEX = /^([0-9a-f]{2})+$/;
 
@@ -219,6 +226,8 @@ export class RpcServer {
   #receipts?: { height: bigint; index: Promise<ReturnType<typeof receiptIndex>> };
   readonly #genesisText: string;
   readonly #cors: ReadonlySet<string>;
+  /** Full RPC on a loopback address accepts only loopback Host names. */
+  readonly #loopbackHostOnly: boolean;
   readonly #log: Logger;
   readonly #clients = new Set<SseClient>();
   #activeRequests = 0;
@@ -233,6 +242,9 @@ export class RpcServer {
     this.#observer = checkRpcMode({ rpcMode: o.rpcMode, rpcHost: o.host ?? '' }) === 'observer';
     this.#genesisText = this.#observer ? observerGenesis(o.source.genesisText) : o.source.genesisText;
     this.#cors = new Set(o.corsOrigins);
+    // An observer sits behind a TLS gateway that forwards the public name, and serves only public reads.
+    // A full RPC an operator binds to another address is outside this check.
+    this.#loopbackHostOnly = !this.#observer && loopbackBind(o.host ?? '');
     this.#log = o.log ?? defaultLogger;
   }
 
@@ -321,6 +333,12 @@ export class RpcServer {
   }
 
   #handle(req: IncomingMessage, res: ServerResponse): void {
+    const host = req.headers.host;
+    if (this.#loopbackHostOnly && host !== undefined && !LOOPBACK_HOST.test(host)) {
+      req.resume();
+      this.#send(req, res, 403, { code: 'HOST_NOT_ALLOWED' }, { Connection: 'close' });
+      return;
+    }
     if (this.#observer) {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -345,26 +363,36 @@ export class RpcServer {
     this.#activeRequests++;
     // Keep the slot until both the underlying read and the queued response are complete.
     const drained = this.#observer ? finished(res, { cleanup: true }).catch(() => undefined) : undefined;
-    this.#route(req, res).catch((e: unknown) => {
-      if (res.headersSent) {
+    void this.#serve(req, res, drained);
+  }
+
+  /** Runs one admitted request. Never rejects: each failure becomes a response or a closed socket. */
+  async #serve(req: IncomingMessage, res: ServerResponse, drained: Promise<unknown> | undefined): Promise<void> {
+    try {
+      await this.#route(req, res);
+    } catch (e: unknown) {
+      try {
+        if (res.headersSent) {
+          res.destroy();
+        } else if (e instanceof HttpError) {
+          this.#send(req, res, e.status, e.body);
+        } else {
+          if (this.#observer) {
+            // Neither account addresses nor transaction lookups belong in public gateway logs.
+            this.#log('error', `observer RPC: ${req.method} /${req.url?.split('/')[1]} failed`);
+          } else {
+            this.#log('error', `rpc: ${req.method} ${req.url}: ${(e as Error).stack ?? String(e)}`);
+          }
+          this.#send(req, res, 500, { code: 'INTERNAL' });
+        }
+      } catch {
+        // The error response itself failed. Drop the connection rather than leave a rejection unhandled.
         res.destroy();
-        return;
       }
-      if (e instanceof HttpError) {
-        this.#send(req, res, e.status, e.body);
-        return;
-      }
-      if (this.#observer) {
-        // Neither account addresses nor transaction lookups belong in public gateway logs.
-        this.#log('error', `observer RPC: ${req.method} /${req.url?.split('/')[1]} failed`);
-      } else {
-        this.#log('error', `rpc: ${req.method} ${req.url}: ${(e as Error).stack ?? String(e)}`);
-      }
-      this.#send(req, res, 500, { code: 'INTERNAL' });
-    }).finally(async () => {
+    } finally {
       if (drained) await drained;
       this.#activeRequests--;
-    });
+    }
   }
 
   async #route(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -403,6 +431,12 @@ export class RpcServer {
     }
     if (parts.length === 1 && parts[0] === 'genesis') {
       this.#sendText(req, res, 200, this.#genesisText);
+      return;
+    }
+    if (parts.length === 1 && parts[0] === 'metrics' && url.searchParams.get('format') === 'prometheus' && !this.#observer) {
+      const s = this.#source;
+      const text = prometheusText({ status: s.status(), summary: s.metrics.summary(), counts: s.metrics.counts(), p2p: s.transport.stats() });
+      this.#sendText(req, res, 200, text, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' });
       return;
     }
     const route = this.#getRoute(parts);

@@ -90,9 +90,15 @@ test('decodeB without a chain id skips only the chain comparison', () => {
 
 test('qce-b bech32m matches the BIP-350 vector and the address layout', () => {
   const charset = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
-  const words = [...'l7aum6echk45nj3s0wdvt2fg8x9yrzpq'].map((c) => charset.indexOf(c));
+  const words = 'l7aum6echk45nj3s0wdvt2fg8x9yrzpq'.split('').map((c) => charset.indexOf(c));
   assert.equal(bech32mEncode('abcdef', words), 'abcdef1l7aum6echk45nj3s0wdvt2fg8x9yrzpqzd3ryx');
   assert.equal(bech32mEncode('a', []), 'a1lqfn3a');
+  // BIP-350 HRP rules, as the core encoder applies them: the two encoders must not diverge.
+  assert.equal(bech32mEncode('!~', []).slice(0, 3), '!~1');
+  for (const hrp of ['', ' ', '\x7f', 'ş', 'q\u{1f600}', 'Qc', 'a'.repeat(84)]) {
+    assert.throws(() => bech32mEncode(hrp, []), RangeError, JSON.stringify(hrp));
+  }
+  assert.equal(bech32mEncode('a'.repeat(83), []).length, 90);
   const addr = encodeAddressB('tqc', new Uint8Array(48).fill(7));
   assert.equal(addr.length, 87);
   assert.ok(addr.startsWith('tqc1'));

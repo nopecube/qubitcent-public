@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accountIdOf, hex, LightClientError, U64_MAX } from '@qubitcent/core';
+import { accountIdOf, encodeAddress, hex, LightClientError, policyHash, U64_MAX } from '@qubitcent/core';
 import type { SuiteKeys } from '@qubitcent/core';
 import { walletPolicy } from '@qubitcent/wallet';
-import { allowTestWallet, checkSettings, clearSecrets, matchesPolicy, nextPaymentHeight, paymentExpiry, ProofGuard, walletFetch } from '../src/lib/wallet-session.ts';
+import { allowTestWallet, backupFileName, checkSettings, clearSecrets, matchesPolicy, nextPaymentHeight, paymentExpiry, ProofGuard, walletFetch } from '../src/lib/wallet-session.ts';
 import { signInWorker } from '../src/lib/sign-in-worker.ts';
 
 const sample = {
@@ -145,4 +145,19 @@ test('locking a wallet stops its worker and clears both in-memory secret buffers
     if (original) Object.defineProperty(globalThis, 'Worker', original);
     else Reflect.deleteProperty(globalThis, 'Worker');
   }
+});
+
+test('backup files use a short address and public policy hint that changes after rotation', () => {
+  const testnet = encodeAddress('tqc', new Uint8Array(48).fill(7));
+  const main = encodeAddress('qc', new Uint8Array(48).fill(9));
+  const keys = testKeys(7);
+  const hint = hex(policyHash(walletPolicy(keys))).slice(0, 8);
+  const name = backupFileName(testnet, 'A', keys);
+  assert.equal(name, 'qubitcent-backup-' + testnet.slice(0, 12) + '-' + hint + '-A.encrypted.json');
+  assert.equal(backupFileName(main, 'B', keys), 'qubitcent-backup-' + main.slice(0, 11) + '-' + hint + '-B.encrypted.json');
+  assert.notEqual(name, backupFileName(encodeAddress('tqc', new Uint8Array(48).fill(8)), 'A', keys));
+  assert.notEqual(name, backupFileName(testnet, 'A', testKeys(8)));
+  clearSecrets(keys);
+  assert.equal(name, backupFileName(testnet, 'A', keys));
+  for (const bad of ['', 'nodigits', '1abc', 'tqc1../../x', 'TQC1ABC']) assert.throws(() => backupFileName(bad, 'A', keys), RangeError, bad);
 });

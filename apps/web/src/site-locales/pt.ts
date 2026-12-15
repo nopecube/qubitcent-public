@@ -20,7 +20,6 @@ export default {
   faq: 'Perguntas frequentes',
   wallet: 'Carteira de teste',
   overview: 'Visão geral',
-  walletTitle: 'Carteira experimental',
   stage: 'Rede pública de testes em preparação',
   title: 'Dinheiro digital na era quântica',
   intro: "O Qubitcent exige duas assinaturas pós-quânticas. Nos testes, um remetente pode pagar até 32 destinatários de uma só vez com saldo simulado.",

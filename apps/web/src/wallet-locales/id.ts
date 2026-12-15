@@ -94,7 +94,7 @@ export default {
   protect: 'Lindungi kunci Anda',
   protectPassword: 'Lindungi cadangan dengan kata sandi',
   passwordLength: 'Gunakan setidaknya 12 karakter',
-  passwordHelp: 'Gunakan kata sandi yang sama untuk kedua berkas. Simpan di tempat aman yang terpisah.',
+  passwordHelp: 'Gunakan kata sandi yang sama untuk kedua berkas. Siapa pun yang memiliki kedua berkas dan kata sandinya dapat mengendalikan dompet, jadi simpan di tempat aman yang terpisah.',
   download: 'Unduh cadangan terenkripsi {part}',
   recovery: 'Periksa pemulihan',
   recoveryText: 'Buka kembali berkas yang disimpan untuk memeriksa pemulihan sebelum mengirim atau menerima dana uji.',

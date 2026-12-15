@@ -20,7 +20,6 @@ export default {
   faq: '常见问题',
   wallet: '测试钱包',
   overview: '概览',
-  walletTitle: '研究用钱包',
   stage: '公开测试网筹备中',
   title: '量子时代的数字现金',
   intro: "Qubitcent 的每笔交易都需要两种后量子签名。测试时，一名付款人可用模拟余额一次向最多 32 名收款人付款。",

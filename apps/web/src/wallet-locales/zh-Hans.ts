@@ -94,7 +94,7 @@ export default {
   protect: '保护密钥',
   protectPassword: '用密码保护备份',
   passwordLength: '至少使用 12 个字符',
-  passwordHelp: '两个文件使用同一密码，并分别存放在两处安全的位置。',
+  passwordHelp: '两个文件使用同一密码。同时拥有两个文件和密码的人即可控制钱包，因此请分别存放在两处安全的位置。',
   download: '下载加密备份 {part}',
   recovery: '检查能否恢复',
   recoveryText: '请重新打开保存的文件，确认可以恢复后再收发测试资金。',

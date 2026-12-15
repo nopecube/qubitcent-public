@@ -1,14 +1,10 @@
 // Tendermint consensus (Buchman, Kwon, Milosevic 2018, "The latest gossip on BFT consensus", Algorithm 1).
 // Comments of the form "L22" name the line of Algorithm 1 that a rule implements (F4).
 import {
-  BLOCK_ID_FLAG,
-  CHAIN_ID_BYTES,
   CTX,
   CryptoBackendError,
   DecodeError,
   EVIDENCE_BYTES,
-  HASH_BYTES,
-  Reader,
   VOTE_TYPE,
   ValidatorSet,
   bftTime,
@@ -24,7 +20,6 @@ import {
   headerHash,
   hex,
   proposalSignBytes,
-  resultsHash,
   txRoot,
   validateBlock,
   validatorAddress,
@@ -37,29 +32,18 @@ import type {
   Bytes,
   ChainParams,
   Commit,
-  CommitInfoEntry,
-  CryptoBackend,
   DuplicateVoteEvidence,
-  Genesis,
   Header,
-  Misbehavior,
   Proposal,
-  ValidatorInfo,
-  ValidatorUpdate,
   Vote,
   VoteType,
 } from '@qubitcent/core';
 import { HaltError } from '../app/app.ts';
-import type { FinalizeRequest, QubitcentApp } from '../app/app.ts';
-import type { Mempool } from '../mempool/mempool.ts';
-import type { Metrics } from '../metrics.ts';
 import { VOTE_PAGE_SIZE } from '../p2p/messages.ts';
 import type { CertifiedHeader, CommitConflictProof, P2PMessage, RoundRequest } from '../p2p/messages.ts';
-import type { Transport } from '../p2p/transport.ts';
 import { PrivValError } from '../privval/privval.ts';
-import type { FilePrivVal } from '../privval/privval.ts';
 import { StoreError } from '../store/block-store.ts';
-import type { BlockStore, StoredBlock } from '../store/block-store.ts';
+import type { StoredBlock } from '../store/block-store.ts';
 import { systemClock } from './clock.ts';
 import type { Clock } from './clock.ts';
 import { EvidencePool } from './evidence-pool.ts';
@@ -69,191 +53,23 @@ import { PendingVotes, snapshotVote } from './pending-votes.ts';
 import { readRestartJournal, writeRestartJournal } from './restart-journal.ts';
 import type { RestartJournal } from './restart-journal.ts';
 import { precommitTimeout, prevoteTimeout, proposeTimeout } from './timeouts.ts';
-import type { EngineConfig } from './timeouts.ts';
 import { VoteSet } from './vote-set.ts';
 
-export type EngineStep = 'NEW_HEIGHT' | 'PROPOSE' | 'PREVOTE' | 'PRECOMMIT' | 'COMMIT';
+import { ConflictingCommitError, STEP_CODE } from './engine-types.ts';
+import type { EngineDeps, EngineEvents, EngineState, EngineStep, HaltReason, SyncResult } from './engine-types.ts';
+import { commitInfoOf, expectedBlockProposer, finalizeRequestOf, misbehaviorOf } from './finalize.ts';
+import {
+  COMMIT_RECHECK_MS, DENSE_LEGACY_REPLAY_MIN_INTERVAL_MS, DENSE_PULL_MIN_PEERS, DENSE_ROUND_DATA_RESPONSE_MS, HeightState,
+  MAX_PEER_BYTES, MAX_PEER_MESSAGES, MAX_PENDING_BYTES, MAX_PENDING_MESSAGES, MAX_ROUND_AHEAD, MAX_TRACKED_PROPOSAL_ACKS, PROPOSAL_AVAILABLE, RESEND_INTERVAL_MS,
+  ROUND_REQUEST_PROBE, STATUS_INTERVAL_MS, ZERO_ID, bodyMatchesHeader, entryOf, recoveredVote, sortedRounds,
+} from './height-state.ts';
+import type { BlockEntry, Own, RoundData, RoundExchange } from './height-state.ts';
 
-/** The step as STATUS carries it; (round, step code) order says which of two nodes at one height is behind. */
-export const STEP_CODE: Readonly<Record<EngineStep, number>> = Object.freeze({ NEW_HEIGHT: 0, PROPOSE: 1, PREVOTE: 2, PRECOMMIT: 3, COMMIT: 4 });
-
-export interface EngineState {
-  height: bigint;
-  round: number;
-  step: EngineStep;
-  lockedRound: number;
-  validRound: number;
-  /** The unresolved height recorded by the signer at startup, through which this engine abstains. */
-  signingPausedUntil: bigint | null;
-  /** Address (hex) of the proposer of the current height and round. */
-  proposer: string;
-  /** One character per validator in set order for the current round: 'x' block vote, 'n' nil, '_' none. */
-  votes: { prevote: string; precommit: string };
-}
-
-export type HaltReason = 'BACKEND' | 'INVARIANT' | 'STORE' | 'CONFLICT' | 'INTERNAL';
-
-export type SyncResult = 'APPLIED' | 'IGNORED' | 'CONFLICT' | { rejected: string };
-
-/** A quorum on each of two block IDs at the same height is a safety failure at any pair of rounds. */
-export class ConflictingCommitError extends Error {
-  readonly proof: CommitConflictProof;
-
-  constructor(proof: CommitConflictProof) {
-    super(`verified conflicting commits at height ${proof.height}`);
-    this.name = 'ConflictingCommitError';
-    this.proof = proof;
-  }
-}
-
-export interface EngineHalt {
-  reason: HaltReason;
-  error: unknown;
-}
-
-export interface EngineEvents {
-  block: StoredBlock;
-  step: { height: bigint; round: number; step: EngineStep };
-  evidence: DuplicateVoteEvidence;
-  halt: EngineHalt;
-}
-
-export interface EngineDeps {
-  chainId: Bytes;
-  genesis: Genesis;
-  app: QubitcentApp;
-  mempool: Mempool;
-  /** null: an observer that never signs. */
-  privval: FilePrivVal | null;
-  /** Durable local lock/POL journal. A signer with an unresolved HRS and no journal can only follow. */
-  consensusJournalPath?: string;
-  transport: Transport;
-  store: BlockStore;
-  backend: CryptoBackend;
-  config: EngineConfig;
-  metrics?: Metrics;
-  clock?: Clock;
-  /** The initChain validators: vals(1) when the block store is empty. */
-  genesisValidators?: ValidatorUpdate[];
-  /** Runs inside the commit step after the block is saved, before the mempool's recheck (R67). */
-  afterCommit?: (stored: StoredBlock) => Promise<void>;
-}
-
-// ---------------------------------------------------------------- pure helpers (reused by replay and block sync)
-
-/** Who signed the previous block, from `block.lastCommit` and vals(h-1); [] at height 1 (ruling 14). */
-export function commitInfoOf(block: Block, valsPrev: ValidatorSet | null): CommitInfoEntry[] {
-  if (block.lastCommit === null || valsPrev === null) return [];
-  return block.lastCommit.signatures.map((s, i) => {
-    const v = valsPrev.validators[i];
-    if (v === undefined) throw new RangeError('lastCommit has more entries than the previous validator set');
-    return { validatorAddress: v.address, power: v.power, signed: s.flag === BLOCK_ID_FLAG.COMMIT };
-  });
-}
-
-/** The misbehavior the application punishes for a block's evidence (ruling 13). */
-export function misbehaviorOf(block: Block): Misbehavior[] {
-  return block.evidence.map((ev) => ({ kind: 'DUPLICATE_VOTE', validatorAddress: ev.voteA.validatorAddress, height: ev.voteA.height, timeMs: ev.timestampMs }));
-}
-
-export function finalizeRequestOf(block: Block, valsPrev: ValidatorSet | null): FinalizeRequest {
-  return { height: block.header.height, timeMs: block.header.timeMs, txs: block.txs, lastCommit: commitInfoOf(block, valsPrev), misbehavior: misbehaviorOf(block) };
-}
-
-/**
- * R70: a re-proposed block retains its original proposer address, so the address must belong to a
- * proposer through the commit round. Live validation can reuse its cached proposer walk.
- */
-export function expectedBlockProposer(vals: ValidatorSet, round: number, address: Bytes, cachedProposerAt?: (round: number) => Bytes): Bytes {
-  if (!Number.isSafeInteger(round) || round < 0) throw new RangeError('invalid block round');
-  let roundVals = vals;
-  for (let r = 0; ; r++) {
-    const proposer = cachedProposerAt?.(r) ?? roundVals.proposer().address;
-    if (equal(proposer, address) || r === round) return proposer;
-    if (cachedProposerAt === undefined) roundVals = roundVals.advance(1);
-  }
-}
-
-// ---------------------------------------------------------------- internals
-
-/** STATUS goes out this often while running, and a lagging peer gets our messages again at most this often. */
-const STATUS_INTERVAL_MS = 2000;
-const RESEND_INTERVAL_MS = 2000;
-const DENSE_LEGACY_REPLAY_MIN_INTERVAL_MS = RESEND_INTERVAL_MS * 2;
-const DENSE_ROUND_DATA_RESPONSE_MS = RESEND_INTERVAL_MS * 2;
-const PROPOSAL_PULL_RETRY_MS = STATUS_INTERVAL_MS;
-const PROPOSAL_PULL_MAX_SILENCE_MS = PROPOSAL_PULL_RETRY_MS * 2;
-const CURRENT_PAGE_PULL_RETRY_MS = STATUS_INTERVAL_MS / 2;
-const CURRENT_PAGE_PULL_STALL_MS = STATUS_INTERVAL_MS;
-const CURRENT_PAGE_PULL_MAX_SILENCE_MS = CURRENT_PAGE_PULL_STALL_MS * 2;
-const MAX_TRACKED_CURRENT_PULL_PAGES = 64;
-const MAX_TRACKED_PROPOSAL_ACKS = 64;
-const COMMIT_RECHECK_MS = 1000;
-// In dense meshes, ordinary vote pages can queue faster than signatures are verified. Keep
-// probing while stalled, but briefly avoid asking several peers for the same live round data.
-const DENSE_PULL_MIN_PEERS = 8;
-/** Rounds above the current one whose votes and proposals are kept: bounds what a faulty validator can make us store. */
-const MAX_ROUND_AHEAD = 64;
-// Legacy peers expect a fixed-size STATUS and only emit steps 0–4. These reserved steps invite
-// a ROUND_REQUEST without ever sending the new frame to a peer that hasn't advertised support.
-const PROPOSAL_AVAILABLE = 0xfe;
-const ROUND_REQUEST_PROBE = 0xff;
-const MAX_PEER_MESSAGES = 128;
-const MAX_PEER_BYTES = 8 * 1024 * 1024;
-const MAX_PENDING_MESSAGES = 512;
-const MAX_PENDING_BYTES = 32 * 1024 * 1024;
-const ZERO_ID: Bytes = new Uint8Array(32);
-
-/** Reconstruct only the public vote fields encoded in a signer's already-persisted vote sign bytes. */
-function recoveredVote(signBytes: Bytes, signature: Bytes, own: Own): Vote | null {
-  try {
-    const reader = new Reader(signBytes);
-    const type = reader.u8();
-    if (type !== VOTE_TYPE.PREVOTE && type !== VOTE_TYPE.PRECOMMIT) return null;
-    reader.fixed(CHAIN_ID_BYTES); // checked against the recovery floor and engine chain by the caller
-    const height = reader.u64();
-    const round = reader.u32();
-    const nilFlag = reader.u8();
-    const rawId = reader.fixed(HASH_BYTES);
-    const timestampMs = reader.u64();
-    reader.end();
-    if (nilFlag !== 0 && nilFlag !== 1) return null;
-    if (nilFlag === 1 && rawId.some((byte) => byte !== 0)) return null;
-    return {
-      type, height, round,
-      blockId: nilFlag === 1 ? null : rawId,
-      timestampMs,
-      validatorAddress: own.address.slice(),
-      validatorIndex: own.index,
-      signature: signature.slice(),
-    };
-  } catch {
-    return null;
-  }
-}
+// The engine's public types and pure helpers live in their own modules; importers keep using this one.
+export * from './engine-types.ts';
+export { commitInfoOf, expectedBlockProposer, finalizeRequestOf, misbehaviorOf } from './finalize.ts';
 
 type ConsensusMessage = Exclude<P2PMessage, { t: 'BLOCK_REQUEST' | 'BLOCK_RESPONSE' }>;
-
-interface RoundExchange {
-  nextValidator: number | null;
-  lastProbeAt: number;
-  lastRequestAt: number;
-  /** Set only by an incoming round-data probe or request, never by a request we sent. */
-  supportsRoundData: boolean;
-  lastDenseInviteAt: number;
-  lastRoundDataRequestAt: number;
-  lastDenseFallbackAt: number;
-  /** Rounds this peer confirmed by accepting a proposal; only stale proposal-body resends are suppressed. */
-  knownProposalRounds: Set<number>;
-}
-
-interface CurrentPagePull {
-  prevotes: number;
-  precommits: number;
-  peer: string;
-  sentAtMs: number;
-  progressAtMs: number;
-}
 
 interface PeerWork {
   peer: string;
@@ -261,34 +77,6 @@ interface PeerWork {
   size: number;
   statusKey: string | null;
   pendingVote: Vote | null;
-}
-
-interface Own {
-  index: number;
-  address: Bytes;
-  consKey: Bytes;
-}
-
-interface BlockEntry {
-  block: Block;
-  id: Bytes;
-  idHex: string;
-  /** Highest round of a proposal that carried this block. */
-  maxRound: number;
-}
-
-interface RoundData {
-  height: bigint;
-  round: number;
-  validatorCount: number;
-  proposal: AcceptedProposal | undefined;
-  prevotes: VoteSet | undefined;
-  precommits: VoteSet | undefined;
-}
-
-interface AcceptedProposal {
-  proposal: Proposal;
-  entry: BlockEntry;
 }
 
 /** A failure of the block store or of afterCommit inside the commit step (ruling 28). */
@@ -300,196 +88,6 @@ class StoreFailure extends Error {
     this.original = original;
   }
 }
-
-/** Everything the engine knows about the height it is deciding. */
-class HeightState {
-  readonly height: bigint;
-  readonly vals: ValidatorSet;
-  readonly lastVals: ValidatorSet | null;
-  readonly nextVals: ValidatorSet;
-  readonly last: StoredBlock | null;
-  readonly lastBlockId: Bytes;
-  readonly lastBlockTimeMs: bigint;
-  readonly lastResultsHash: Bytes;
-  own: Own | null;
-  readonly #rounds: ValidatorSet[];
-
-  round = 0;
-  step: EngineStep = 'NEW_HEIGHT';
-  lockedRound = -1;
-  lockedValue: BlockEntry | null = null;
-  validRound = -1;
-  validValue: BlockEntry | null = null;
-  journalHash: Bytes | null = null;
-  readonly proposals = new Map<number, AcceptedProposal>();
-  readonly blocks = new Map<string, BlockEntry>();
-  readonly prevotes = new Map<number, VoteSet>();
-  readonly precommits = new Map<number, VoteSet>();
-  /** "For the first time" guards of L34, L36 and L47, per round. */
-  readonly prevoteWait = new Set<number>();
-  readonly polka = new Set<number>();
-  readonly precommitWait = new Set<number>();
-  /** validateBlock verdicts by block id and expected proposer; I9 verdicts by block id and round. */
-  readonly structural = new Map<string, boolean>();
-  readonly verdicts = new Map<string, boolean>();
-  decided: { entry: BlockEntry; round: number; atMs: number } | null = null;
-  /** The commit wait before round 0 is over (ruling 10). */
-  waitOver = false;
-  /** A valid proposal or vote of this height arrived (ruling 10). */
-  heard = false;
-  intervalTimer = false;
-  /** Local proposals, votes and restored POL prevotes to resend to lagging peers (ruling 25). */
-  readonly resendMessages: P2PMessage[] = [];
-  // Request cursors and rate limits are per peer and per height.
-  readonly exchanges = new Map<string, RoundExchange>();
-  /** One announcement-triggered proposal pull per current round; periodic probes remain the fallback. */
-  proposalPullRound: number | null = null;
-  proposalRequestRound: number | null = null;
-  proposalRequestPeer: string | null = null;
-  proposalRequestAtMs = -Infinity;
-  #currentPagePullRound: number | null = null;
-  #currentPagePulls = new Map<number, CurrentPagePull>();
-  // Only a route for requesting a proposal once its height is current.
-  nextProposalPeer: string | null = null;
-  nextProposalFallbackPeer: string | null = null;
-  /** One bounded, untrusted next-height candidate; it never occupies a proposal/lock slot before normal validation. */
-  nextProposalCandidate: { peer: string; proposal: Proposal; block: Bytes } | null = null;
-  conflictRetryScheduled = false;
-
-  constructor(o: { height: bigint; vals: ValidatorSet; lastVals: ValidatorSet | null; nextVals: ValidatorSet; last: StoredBlock | null; genesisTimeMs: bigint; own: Own | null }) {
-    this.height = o.height;
-    this.vals = o.vals;
-    this.lastVals = o.lastVals;
-    this.nextVals = o.nextVals;
-    this.last = o.last;
-    this.lastBlockId = o.last === null ? ZERO_ID : headerHash(o.last.block.header);
-    this.lastBlockTimeMs = o.last === null ? o.genesisTimeMs : o.last.block.header.timeMs;
-    this.lastResultsHash = resultsHash(o.last?.results ?? []);
-    this.own = o.own;
-    this.#rounds = [o.vals];
-  }
-
-  exchange(peer: string): RoundExchange {
-    let exchange = this.exchanges.get(peer);
-    if (exchange === undefined) {
-      exchange = {
-        nextValidator: null, lastProbeAt: -Infinity, lastRequestAt: -Infinity,
-        supportsRoundData: false, lastDenseInviteAt: -Infinity, lastRoundDataRequestAt: -Infinity,
-        lastDenseFallbackAt: -Infinity, knownProposalRounds: new Set(),
-      };
-      this.exchanges.set(peer, exchange);
-    }
-    return exchange;
-  }
-
-  shouldRequestProposal(round: number, peer: string, now: number, connected: readonly string[]): boolean {
-    if (this.proposalRequestRound !== round) return true;
-    if (this.proposalRequestPeer !== null && !connected.includes(this.proposalRequestPeer)) return true;
-    if (now - this.proposalRequestAtMs < PROPOSAL_PULL_RETRY_MS) return false;
-    return peer !== this.proposalRequestPeer || connected.length <= 1
-      || now - this.proposalRequestAtMs >= PROPOSAL_PULL_MAX_SILENCE_MS;
-  }
-
-  noteProposalRequest(round: number, peer: string, now: number): void {
-    this.proposalRequestRound = round;
-    this.proposalRequestPeer = peer;
-    this.proposalRequestAtMs = now;
-  }
-
-  noteCurrentRoundVote(round: number, validatorIndex: number, now: number): void {
-    if (this.#currentPagePullRound !== round) return;
-    const firstValidator = Math.floor(validatorIndex / VOTE_PAGE_SIZE) * VOTE_PAGE_SIZE;
-    const pull = this.#currentPagePulls.get(firstValidator);
-    if (pull !== undefined) pull.progressAtMs = now;
-  }
-
-  shouldSuppressCurrentRoundPull(
-    round: number,
-    firstValidator: number,
-    missingPrevotes: number,
-    missingPrecommits: number,
-    peer: string,
-    now: number,
-    connected: readonly string[],
-  ): boolean {
-    if (this.#currentPagePullRound !== round) {
-      this.#currentPagePullRound = round;
-      this.#currentPagePulls.clear();
-    }
-    const pull = this.#currentPagePulls.get(firstValidator);
-    if (pull === undefined) return false;
-    // A request carrying newly missing indexes is never coalesced with an older page request.
-    if ((missingPrevotes & ~pull.prevotes) !== 0 || (missingPrecommits & ~pull.precommits) !== 0) return false;
-    if (now - pull.sentAtMs < CURRENT_PAGE_PULL_RETRY_MS) return true;
-    const hardRetryDue = now - pull.sentAtMs >= CURRENT_PAGE_PULL_MAX_SILENCE_MS;
-    if (!hardRetryDue && now - pull.progressAtMs < CURRENT_PAGE_PULL_STALL_MS) return true;
-    // After a silent page response, rotate to another live peer. A lone peer may be retried.
-    return !hardRetryDue && peer === pull.peer && connected.length > 1;
-  }
-
-  noteCurrentRoundPull(round: number, firstValidator: number, prevotes: number, precommits: number, peer: string, now: number): void {
-    if (this.#currentPagePullRound !== round) {
-      this.#currentPagePullRound = round;
-      this.#currentPagePulls.clear();
-    }
-    const prior = this.#currentPagePulls.get(firstValidator);
-    if (prior !== undefined) this.#currentPagePulls.delete(firstValidator);
-    else if (this.#currentPagePulls.size >= MAX_TRACKED_CURRENT_PULL_PAGES) {
-      const oldest = this.#currentPagePulls.keys().next().value as number | undefined;
-      if (oldest !== undefined) this.#currentPagePulls.delete(oldest);
-    }
-    this.#currentPagePulls.set(firstValidator, {
-      prevotes: (prior?.prevotes ?? 0) | prevotes,
-      precommits: (prior?.precommits ?? 0) | precommits,
-      peer,
-      sentAtMs: now,
-      progressAtMs: prior?.progressAtMs ?? -Infinity,
-    });
-  }
-
-  roundData(round: number): RoundData {
-    return {
-      height: this.height, round, validatorCount: this.vals.validators.length,
-      proposal: this.proposals.get(round), prevotes: this.prevotes.get(round), precommits: this.precommits.get(round),
-    };
-  }
-
-  /** The proposer of (height, round): vals(h).advance(round).proposer() (ruling 7), built step by step and kept. */
-  proposerAt(round: number): ValidatorInfo {
-    while (this.#rounds.length <= round) this.#rounds.push(this.#rounds[this.#rounds.length - 1]!.advance(1));
-    return this.#rounds[round]!.proposer();
-  }
-
-  voteSet(type: VoteType, round: number): VoteSet {
-    const m = type === VOTE_TYPE.PREVOTE ? this.prevotes : this.precommits;
-    let s = m.get(round);
-    if (s === undefined) {
-      s = new VoteSet(this.height, round, type, this.vals);
-      m.set(round, s);
-    }
-    return s;
-  }
-}
-
-const sortedRounds = (...maps: Map<number, unknown>[]): number[] => {
-  const all = new Set<number>();
-  for (const m of maps) for (const r of m.keys()) all.add(r);
-  return [...all].sort((a, b) => a - b);
-};
-
-/**
- * Whether a block's body is the one its header commits to: transactions, evidence and last commit. With this
- * checked wherever a body enters the engine, a block id has exactly one possible body.
- */
-const bodyMatchesHeader = (b: Block): boolean =>
-  equal(txRoot(b.txs), b.header.dataHash) &&
-  equal(evidenceHash(b.evidence), b.header.evidenceHash) &&
-  equal(commitHash(b.lastCommit), b.header.lastCommitHash);
-
-const entryOf = (block: Block, round: number): BlockEntry => {
-  const id = headerHash(block.header);
-  return { block, id, idHex: hex(id), maxRound: round };
-};
 
 /**
  * The consensus engine of one node. State changes run on one internal queue. Bounded network work is

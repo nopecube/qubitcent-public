@@ -20,7 +20,6 @@ export default {
   faq: 'Preguntas frecuentes',
   wallet: 'Cartera de prueba',
   overview: 'Resumen',
-  walletTitle: 'Cartera experimental',
   stage: 'Red de prueba pública en preparación',
   title: 'Dinero digital para la era cuántica',
   intro: "Qubitcent exige dos firmas poscuánticas. En las pruebas, un remitente puede pagar a la vez a un máximo de 32 destinatarios con fondos simulados.",

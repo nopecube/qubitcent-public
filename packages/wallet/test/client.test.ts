@@ -27,7 +27,7 @@ test('NodeClient submit uses the retained path prefix and bounded no-redirect PO
   const result = await client.submit(new Uint8Array([1, 2, 3]));
   assert.equal(target, 'http://127.0.0.1:26657/proxy/tx');
   assert.equal(options?.method, 'POST');
-  assert.equal((options?.headers as Record<string, string>)['content-type'], 'application/octet-stream');
+  assert.equal((options?.headers as Record<string, string> | undefined)?.['content-type'], 'application/octet-stream');
   assert.equal(options?.credentials, 'omit');
   assert.equal(options?.redirect, 'error');
   assert.ok(options?.signal instanceof AbortSignal);

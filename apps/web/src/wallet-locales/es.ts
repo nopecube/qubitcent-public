@@ -94,7 +94,7 @@ export default {
   protect: 'Protege tus claves',
   protectPassword: 'Proteger las copias con contraseña',
   passwordLength: 'Usa al menos 12 caracteres',
-  passwordHelp: 'Usa la misma contraseña para ambos archivos. Guárdalos en lugares seguros y separados.',
+  passwordHelp: 'Usa la misma contraseña para ambos archivos. Quien tenga los dos archivos y la contraseña controla la cartera, así que guárdalos en lugares seguros y separados.',
   download: 'Descargar copia cifrada {part}',
   recovery: 'Comprueba la recuperación',
   recoveryText: 'Vuelve a abrir los archivos guardados para comprobar la recuperación antes de enviar o recibir fondos de prueba.',

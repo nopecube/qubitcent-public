@@ -15,11 +15,12 @@ import { Metrics } from './metrics.ts';
 import { TcpTransport } from './p2p/tcp.ts';
 import { TxGossip } from './p2p/tx-gossip.ts';
 import { FilePrivVal } from './privval/privval.ts';
+import { retainFrom } from './retention.ts';
 import { RpcServer } from './rpc/server.ts';
 import type { NodeStatus, PenaltyEntry, RpcSource, TxLocation, VotingPowerStatus } from './rpc/server.ts';
 import { writeAtomic, writeNewFile } from './store/atomic.ts';
 import { BlockStore, StoreError } from './store/block-store.ts';
-import type { StoredBlock } from './store/block-store.ts';
+import type { StoredBlock, StoredMeta } from './store/block-store.ts';
 import type { Snapshot } from './store/snapshot.ts';
 import { DENSE_BOOTSTRAP_HEIGHT, StateStore } from './store/state-store.ts';
 import { BlockSync } from './sync/block-sync.ts';
@@ -33,6 +34,27 @@ export interface NodeStartOptions {
 }
 
 const PENALTY_KINDS: ReadonlySet<string> = new Set(['SLASHED', 'JAILED', 'UNJAILED', 'TOMBSTONED']);
+
+/** Transaction locations, penalty events and block times of the stored heights. */
+interface HistoryIndex {
+  readonly txs: Map<string, TxLocation>;
+  /** Ascending by height. */
+  readonly penalties: PenaltyEntry[];
+  /** Block time by height, for the pruning window. */
+  readonly times: Map<bigint, bigint>;
+}
+
+const newHistoryIndex = (): HistoryIndex => ({ txs: new Map(), penalties: [], times: new Map() });
+
+function indexEntry(index: HistoryIndex, h: bigint, m: StoredMeta): void {
+  m.results.forEach((result, i) => {
+    if (result.txId.length > 0) index.txs.set(hex(result.txId), { height: h, index: i, result });
+  });
+  for (const ev of m.events) if (PENALTY_KINDS.has(ev.kind)) index.penalties.push({ height: h, kind: ev.kind, data: ev.data });
+  index.times.set(h, m.timeMs);
+}
+
+const metaOf = (s: StoredBlock): StoredMeta => ({ timeMs: s.block.header.timeMs, results: s.results, events: s.events });
 const CONFLICT_FILE = 'consensus-conflict.json';
 const SNAPSHOT_OBSERVER_ONLY_FILE = 'snapshot-sync-observer-only.json';
 const FINALITY_REFRESH_MS = 30_000;
@@ -110,6 +132,8 @@ interface Started {
   finality: FinalityTracker;
   genesisValidators: ValidatorUpdate[] | undefined;
   observerOnly: boolean;
+  /** Built during the verified replay; absent when the store was not replayed at startup. */
+  index?: HistoryIndex;
 }
 
 /**
@@ -148,9 +172,12 @@ export class QubitcentNode {
   #announcedAppHash: Bytes;
   #latestTimeMs: bigint;
   #settleWaiters: (() => void)[] = [];
-  readonly #txIndex = new Map<string, TxLocation>();
+  readonly #txIndex: Map<string, TxLocation>;
   /** Ascending by height. */
-  #penalties: PenaltyEntry[] = [];
+  #penalties: PenaltyEntry[];
+  readonly #blockTimes: Map<bigint, bigint>;
+  /** True when startup replay already indexed the whole store. */
+  readonly #indexed: boolean;
 
   private constructor(s: Started) {
     this.config = s.config;
@@ -170,6 +197,10 @@ export class QubitcentNode {
     this.#announced = s.app.info().lastHeight;
     this.#announcedAppHash = s.app.info().lastAppHash;
     this.#latestTimeMs = s.app.state().lastBlockTimeMs;
+    this.#txIndex = s.index?.txs ?? new Map();
+    this.#penalties = s.index?.penalties ?? [];
+    this.#blockTimes = s.index?.times ?? new Map();
+    this.#indexed = s.index !== undefined;
   }
 
   static async start(config: NodeConfig, o: NodeStartOptions = {}): Promise<QubitcentNode> {
@@ -214,6 +245,7 @@ export class QubitcentNode {
       let stateStore = new StateStore((active ?? paths).state);
       let app = newApp(genesis, backend);
       let genesisValidators: ValidatorUpdate[] | undefined;
+      let index: HistoryIndex | undefined;
       if (active === null && config.stateSync && blocks.height() === 0n && await stateStore.load() === null) {
         try {
           ({ blocks, stateStore, app } = await restoreSnapshot(data, config, genesis, chainId, backend, canonicalEmpty));
@@ -236,14 +268,14 @@ export class QubitcentNode {
           }
           await privval?.close();
           privval = null;
-          genesisValidators = await restore(app, blocks, stateStore, genesis, backend);
+          ({ genesisValidators, index } = await restore(app, blocks, stateStore, genesis, backend, config.archive));
         }
       } else {
-        genesisValidators = await restore(app, blocks, stateStore, genesis, backend);
+        ({ genesisValidators, index } = await restore(app, blocks, stateStore, genesis, backend, config.archive));
       }
       const finality = new FinalityTracker({ chainId, backend, trustPeriodMs: app.chain().params.trustPeriodMs, ...config.trust });
       node = new QubitcentNode({
-        config, log, genesis, genesisText: text, chainId, version, app, blocks, stateStore, privval, genesisValidators, finality, observerOnly,
+        config, log, genesis, genesisText: text, chainId, version, app, blocks, stateStore, privval, genesisValidators, finality, observerOnly, index,
       });
       await node.#build(backend, genesisValidators);
       return node;
@@ -256,7 +288,8 @@ export class QubitcentNode {
 
   async #build(backend: CryptoBackend, genesisValidators: ValidatorUpdate[] | undefined): Promise<void> {
     const c = this.config;
-    await this.#buildIndexes();
+    // The verified replay already read every block. Only a store activated by snapshot sync is read again.
+    if (!this.#indexed) await this.#buildIndexes();
     const tls = c.p2pTls === undefined ? undefined : {
       key: await readFile(c.p2pTls.keyPath),
       cert: await readFile(c.p2pTls.certPath),
@@ -440,33 +473,57 @@ export class QubitcentNode {
     }).finally(() => { this.#finalityJob = null; });
   }
 
-  /** Ruling 6: persist the committed state, a short bootstrap checkpoint and periodic snapshots. */
+  /**
+   * Ruling 6: persist the committed state, a short bootstrap checkpoint and periodic snapshots. A node that
+   * is not an archive then prunes the heights that neither the retention window nor a checkpoint needs.
+   */
   async #afterCommit(s: StoredBlock): Promise<void> {
     const h = s.block.header.height;
     await this.stateStore.save(this.app.state(), this.app.info().lastAppHash, h);
-    if (h === DENSE_BOOTSTRAP_HEIGHT || h % BigInt(this.config.snapshotInterval) === 0n) {
-      await this.stateStore.saveSnapshot(this.app.exportSnapshot());
-    }
+    const checkpoint = h === DENSE_BOOTSTRAP_HEIGHT || h % BigInt(this.config.snapshotInterval) === 0n;
+    if (checkpoint) await this.stateStore.saveSnapshot(this.app.exportSnapshot());
     this.#index(s);
-    const base = this.blocks.base();
-    if (this.#penalties.length > 0 && this.#penalties[0]!.height < base) this.#penalties = this.#penalties.filter((p) => p.height >= base);
+    if (checkpoint && !this.config.archive) await this.#prune(s);
   }
 
   #index(s: StoredBlock): void {
-    const h = s.block.header.height;
-    s.results.forEach((result, index) => {
-      if (result.txId.length > 0) this.#txIndex.set(hex(result.txId), { height: h, index, result });
-    });
-    for (const ev of s.events) if (PENALTY_KINDS.has(ev.kind)) this.#penalties.push({ height: h, kind: ev.kind, data: ev.data });
+    indexEntry({ txs: this.#txIndex, penalties: this.#penalties, times: this.#blockTimes }, s.block.header.height, metaOf(s));
+  }
+
+  /**
+   * Deletes the heights that neither a restart nor the retention window needs (retention.ts): a restart
+   * starts from the newest checkpoint below the top, so every height from the second-newest checkpoint up
+   * stays, with every height whose time is within max(unbondingMs, evidenceMaxAgeMs) of it. Pruning is
+   * housekeeping: a failure is logged and consensus continues with the extra blocks on disk.
+   */
+  async #prune(newest: StoredBlock): Promise<void> {
+    const { params } = this.app.chain();
+    const top = newest.block.header.height;
+    try {
+      const retain = retainFrom({
+        base: this.blocks.base(),
+        checkpoints: (await this.stateStore.snapshotHeights()).filter((x) => x <= top),
+        retentionMs: params.unbondingMs > params.evidenceMaxAgeMs ? params.unbondingMs : params.evidenceMaxAgeMs,
+        timeAt: (h) => this.#blockTimes.get(h),
+      });
+      if (retain === null) return;
+      await this.blocks.prune(retain);
+    } catch (e) {
+      this.#log('warn', `pruning failed: ${(e as Error).message}`);
+    }
+    const base = this.blocks.base();
+    for (const [id, location] of this.#txIndex) if (location.height < base) this.#txIndex.delete(id);
+    for (const h of this.#blockTimes.keys()) if (h < base) this.#blockTimes.delete(h);
+    if (this.#penalties.length > 0 && this.#penalties[0]!.height < base) this.#penalties = this.#penalties.filter((p) => p.height >= base);
   }
 
   async #buildIndexes(): Promise<void> {
     const top = this.blocks.height();
     for (let h = this.blocks.base(); h >= 1n && h <= top; h++) {
-      const s = await this.blocks.load(h);
-      if (s === null) continue;
-      this.#index(s);
-      if (h === top) this.#latestTimeMs = s.block.header.timeMs;
+      const m = await this.blocks.loadMeta(h);
+      if (m === null) continue;
+      indexEntry({ txs: this.#txIndex, penalties: this.#penalties, times: this.#blockTimes }, h, m);
+      if (h === top) this.#latestTimeMs = m.timeMs;
     }
   }
 
@@ -516,16 +573,52 @@ const restore = async (
   stateStore: StateStore,
   genesis: Genesis,
   backend: CryptoBackend,
-): Promise<ValidatorUpdate[] | undefined> => {
+  archive: boolean,
+): Promise<{ genesisValidators: ValidatorUpdate[] | undefined; index: HistoryIndex }> => {
   const top = blocks.height();
   const saved = await stateStore.load();
+  const index = newHistoryIndex();
   if (saved !== null && saved.height > top) throw new StoreError('STATE_AHEAD', `the state is at height ${saved.height}, the block store at ${top}`);
   const checkSaved = (height: bigint): void => {
     if (saved?.height === height && (
       !equal(saved.appHash, app.info().lastAppHash) || saved.state.lastBlockTimeMs !== app.state().lastBlockTimeMs
     )) throw new StoreError('APPHASH_MISMATCH', `saved state at ${height} disagrees with verified replay`);
   };
-  if (top > 0n && blocks.base() !== 1n) throw new StoreError('MISSING_BLOCKS', 'verified replay needs the history from height 1');
+  // An archive verifies its whole history on every start. Other nodes start from the newest checkpoint
+  // below the top and verify every height after it (docs/storage-checkpoint-proposal.md).
+  const checkpoint = archive || top === 0n ? null : await findCheckpoint(blocks, stateStore, top, chainIdOf(genesis));
+  if (checkpoint !== null) {
+    const H = checkpoint.prev.block.header.height;
+    for (let h = blocks.base(); h < H; h++) {
+      const m = await blocks.loadMeta(h);
+      if (m === null) throw new StoreError('MISSING_BLOCKS', `block ${h} is missing`);
+      indexEntry(index, h, m);
+    }
+    indexEntry(index, H, metaOf(checkpoint.prev));
+    try {
+      app.importSnapshot(checkpoint.snapshot, checkpoint.successorAppHash);
+    } catch (e) {
+      throw new StoreError('APPHASH_MISMATCH', `checkpoint ${H}: ${(e as Error).message}`);
+    }
+    // The state root does not commit to the clock. Use the same check as snapshot sync.
+    if (app.state().lastBlockTimeMs !== checkpoint.prev.block.header.timeMs) {
+      throw new StoreError('APPHASH_MISMATCH', `checkpoint ${H} differs from the stored block time`);
+    }
+    checkSaved(H);
+    await replayHistory(app, blocks, genesis, backend, top, (h) => blocks.load(h), {
+      afterBlock: (s) => {
+        checkSaved(s.block.header.height);
+        indexEntry(index, s.block.header.height, metaOf(s));
+      },
+    }, { prev: checkpoint.prev });
+    if (saved?.height !== top) await stateStore.save(app.state(), app.info().lastAppHash, top);
+    return { genesisValidators: undefined, index };
+  }
+  if (top > 0n && blocks.base() !== 1n) {
+    throw new StoreError('MISSING_BLOCKS', archive
+      ? 'an archive needs the history from height 1'
+      : 'no checkpoint below the newest block matches the stored history; restore the data directory or start empty with state sync');
+  }
   // Capture the immutable serialization during the mandatory replay, but publish only if it all verifies.
   const backfill = top >= DENSE_BOOTSTRAP_HEIGHT && !(await stateStore.hasBootstrapSnapshot());
   let bootstrap: Snapshot | undefined;
@@ -533,13 +626,40 @@ const restore = async (
     afterInitial: () => checkSaved(0n),
     afterBlock: (s) => {
       checkSaved(s.block.header.height);
+      indexEntry(index, s.block.header.height, metaOf(s));
       if (backfill && s.block.header.height === DENSE_BOOTSTRAP_HEIGHT) bootstrap = app.exportSnapshot();
     },
   });
   if (top > 0n && saved?.height !== top) await stateStore.save(app.state(), app.info().lastAppHash, top);
   if (bootstrap !== undefined) await stateStore.backfillBootstrapSnapshot(bootstrap);
-  return top === 0n ? initial : undefined;
+  return { genesisValidators: top === 0n ? initial : undefined, index };
 };
+
+/**
+ * The newest snapshot H below the top whose blocks H and H+1 are stored. Its AppHash must equal the one in
+ * header H+1, whose commit the replay then verifies. A mismatch stops the start instead of silently
+ * falling back to an older checkpoint: it means the store was damaged.
+ */
+async function findCheckpoint(
+  blocks: BlockStore, stateStore: StateStore, top: bigint, chainId: Bytes,
+): Promise<{ snapshot: Snapshot; prev: StoredBlock; successorAppHash: Bytes } | null> {
+  const height = (await stateStore.snapshotHeights()).find((h) => h < top && h >= blocks.base());
+  if (height === undefined) return null;
+  let snapshot: Snapshot;
+  try {
+    snapshot = await stateStore.snapshotAt(height);
+  } catch (e) {
+    throw new StoreError('CORRUPT', `checkpoint ${height}: ${(e as Error).message}`);
+  }
+  const prev = await blocks.load(height);
+  const next = await blocks.load(height + 1n);
+  if (prev === null || next === null) throw new StoreError('MISSING_BLOCKS', `checkpoint ${height} needs blocks ${height} and ${height + 1n}`);
+  if (!equal(next.block.header.chainId, chainId)) throw new StoreError('APPHASH_MISMATCH', `block ${height + 1n}: chain id differs from configured genesis`);
+  if (snapshot.height !== height || snapshot.appHash !== hex(next.block.header.appHash)) {
+    throw new StoreError('APPHASH_MISMATCH', `checkpoint ${height} does not match the AppHash in block ${height + 1n}`);
+  }
+  return { snapshot, prev, successorAppHash: next.block.header.appHash };
+}
 
 type ReplayBlock = Pick<StoredBlock, 'block' | 'commit'> | StoredBlock;
 
@@ -552,17 +672,29 @@ async function replayHistory(
   top: bigint,
   source: (height: bigint) => Promise<ReplayBlock | null>,
   observe: { afterInitial?: () => void; afterBlock: (entry: StoredBlock, previous: StoredBlock | null) => void | Promise<void> },
+  /** Continue after a checkpoint: the app holds the imported state after `prev`. */
+  from?: { prev: StoredBlock },
 ): Promise<ValidatorUpdate[]> {
-  const initial = await app.initChain();
-  observe.afterInitial?.();
+  let initial: ValidatorUpdate[] = [];
+  let vals: ValidatorSet;
+  let nextVals: ValidatorSet;
+  let prev: StoredBlock | null = null;
+  if (from === undefined) {
+    initial = (await app.initChain()).validators;
+    observe.afterInitial?.();
+    vals = new ValidatorSet(initial.map((v) => ({
+      address: validatorAddress(v.consKey), consKey: v.consKey, power: v.power, priority: 0n,
+    })));
+    nextVals = vals.advance(1);
+  } else {
+    // The same derivation the engine uses when it resumes above a stored height.
+    prev = from.prev;
+    vals = prev.nextValidators;
+    nextVals = prev.nextValidators.withUpdates(prev.validatorUpdates).advance(1);
+  }
   const { chainId, params } = app.chain();
   const genesisTimeMs = BigInt(genesis.genesisTimeMs);
-  let vals = new ValidatorSet(initial.validators.map((v) => ({
-    address: validatorAddress(v.consKey), consKey: v.consKey, power: v.power, priority: 0n,
-  })));
-  let nextVals = vals.advance(1);
-  let prev: StoredBlock | null = null;
-  for (let h = 1n; h <= top; h++) {
+  for (let h = prev === null ? 1n : prev.block.header.height + 1n; h <= top; h++) {
     const s = await source(h);
     if (s === null) throw new StoreError('MISSING_BLOCKS', `block ${h} is missing`);
     const bad = (reason: string): StoreError => new StoreError('APPHASH_MISMATCH', `block ${h}: ${reason}`);
@@ -617,7 +749,7 @@ async function replayHistory(
     nextVals = following;
     prev = entry;
   }
-  return initial.validators;
+  return initial;
 }
 
 async function restoreSnapshot(

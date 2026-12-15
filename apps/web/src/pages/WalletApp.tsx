@@ -1,28 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
-import {
-  accountIdOf, createNobleBackend, decodeAddress, encodeAddress, fromHex, hex, paramsFromJson, QC_SUITE_1,
-} from '@qubitcent/core';
+import { accountIdOf, decodeAddress, encodeAddress, fromHex, hex, paramsFromJson } from '@qubitcent/core';
 import type { Bytes, SuiteKeys } from '@qubitcent/core';
-import {
-  backupFileA, backupFileB, buildTx, confirmAndBroadcast, encryptBackup, formatAmount, generateWalletKeys,
-  NodeClient, openEncryptedBackups, pinWalletNetwork, requireMatchingTxId,
-  reviewTransfer, transferFeeBounds, verifyWalletAccount, verifyWalletReceipt, walletPolicy,
-} from '@qubitcent/wallet';
+import { backupPasswordLongEnough, formatAmount, NodeClient, walletPolicy } from '@qubitcent/wallet';
 import type { TransferReview, WalletVerificationOptions } from '@qubitcent/wallet';
 import { emptyDraft, parseDraft, updateDraft, WalletError } from '../lib/wallet-text.ts';
 import type { Translate, WalletMessage } from '../lib/wallet-text.ts';
 import { signInWorker } from '../lib/sign-in-worker.ts';
 import {
-  allowTestWallet, checkSettings, clearSecrets, matchesPolicy, nextPaymentHeight, pause, paymentExpiry, ProofGuard, readNetwork, storageKey, walletFetch,
+  allowTestWallet, backupFileName, checkSettings, clearSecrets, matchesPolicy, nextPaymentHeight, pause, paymentExpiry, ProofGuard, readNetwork, storageKey, walletFetch,
 } from '../lib/wallet-session.ts';
 import type { AccountProof, Network } from '../lib/wallet-session.ts';
 import { discoverLocalNetwork, isLocalPage } from '../lib/local-devnet.ts';
 import { WalletIntro } from './WalletIntro.tsx';
 
-const backend = createNobleBackend();
+type WalletCrypto = typeof import('../lib/wallet-crypto.ts');
+let cryptoChunk: Promise<WalletCrypto> | null = null;
+/** Loads signing and verification on first use. A failed download is retried on the next action. */
+function walletCrypto(): Promise<WalletCrypto> {
+  cryptoChunk ??= import('../lib/wallet-crypto.ts').catch((error: unknown) => {
+    cryptoChunk = null;
+    throw error;
+  });
+  return cryptoChunk;
+}
 type Session = { options: WalletVerificationOptions; client: NodeClient; guard: ProofGuard; writable: boolean };
-type ActiveWallet = { keys: SuiteKeys; accountId: Bytes };
+type ActiveWallet = { keys: SuiteKeys; accountId: Bytes; policyEpoch: number };
 type Review = { decoded: TransferReview; proof: AccountProof };
 type Operation = 'network' | 'wallet' | 'send' | 'receipt' | 'observer';
 type Feedback = { section: Operation; text: WalletMessage; error?: boolean };
@@ -51,7 +54,7 @@ function BackupFiles({ t, verifying, disabled, onOpen }: {
   t: Translate;
   verifying: boolean;
   disabled: boolean;
-  onOpen(a: File, b: File, password: string): Promise<void>;
+  onOpen: (a: File, b: File, password: string) => Promise<void>;
 }) {
   const [a, setA] = useState<File | null>(null);
   const [b, setB] = useState<File | null>(null);
@@ -118,7 +121,7 @@ export function WalletApp({ t }: { t: Translate }) {
   const [review, setReview] = useState<Review | null>(null);
   const [pending, setPending] = useState<{ id: string; accepted: boolean } | null>(null);
   const [receiptQuery, setReceiptQuery] = useState('');
-  const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof verifyWalletReceipt>> | null>(null);
+  const [receipt, setReceipt] = useState<Awaited<ReturnType<WalletCrypto['verifyWalletReceipt']>> | null>(null);
   const [observerQuery, setObserverQuery] = useState('');
   const [observed, setObserved] = useState<AccountProof | null>(null);
   const [busy, setBusy] = useState(false);
@@ -216,9 +219,10 @@ export function WalletApp({ t }: { t: Translate }) {
     return run('network', 'checking', async signal => {
       checkSettings(network);
       const rpc = walletFetch(signal);
-      const options = await pinWalletNetwork({
+      const w = await walletCrypto();
+      const options = await w.pinWalletNetwork({
         primary: network.rpc, witness: network.witness, chainIdHex: network.chainIdHex,
-        rootHeight: BigInt(network.rootHeight), rootHashHex: network.rootHashHex || undefined, backend, fetchImpl: rpc,
+        rootHeight: BigInt(network.rootHeight), rootHashHex: network.rootHashHex || undefined, backend: w.backend, fetchImpl: rpc,
       });
       signal.throwIfAborted();
       if (options.genesis.addressHrp !== network.hrp || options.genesis.chainName !== network.name) {
@@ -237,10 +241,11 @@ export function WalletApp({ t }: { t: Translate }) {
     return run('wallet', 'generating', async signal => {
       if (!session?.writable || wallet) return;
       if (!crypto.subtle) throw new WalletError('secure');
-      const keys = await generateWalletKeys(backend, QC_SUITE_1);
+      const w = await walletCrypto();
+      const keys = await w.generateWalletKeys(w.backend, w.QC_SUITE_1);
       if (signal.aborted) { clearSecrets(keys); return; }
       activeKeys.current = keys;
-      setWallet({ keys, accountId: accountIdOf(fromHex(network.chainIdHex), walletPolicy(keys)) });
+      setWallet({ keys, accountId: accountIdOf(fromHex(network.chainIdHex), walletPolicy(keys)), policyEpoch: 0 });
     });
   }
 
@@ -248,15 +253,15 @@ export function WalletApp({ t }: { t: Translate }) {
     return run('wallet', 'checkingFiles', async signal => {
       if (!session?.writable) return;
       if (fileA.size > 1024 * 1024 || fileB.size > 1024 * 1024) throw new WalletError('tooBig');
-      const [a, b] = await Promise.all([fileA.text(), fileB.text()]);
+      const [a, b, w] = await Promise.all([fileA.text(), fileB.text(), walletCrypto()]);
       signal.throwIfAborted();
       try {
-        const result = await openEncryptedBackups({ a, b, password }, backend, network, wallet ?? undefined);
+        const result = await w.openEncryptedBackups({ a, b, password }, w.backend, network, wallet ?? undefined);
         if (signal.aborted || wallet) clearSecrets(result.keys);
         if (signal.aborted) return;
         if (!wallet) {
           activeKeys.current = result.keys;
-          setWallet({ keys: result.keys, accountId: result.accountId });
+          setWallet({ keys: result.keys, accountId: result.accountId, policyEpoch: result.policyEpoch });
         }
         setBackupsVerified(true);
         setBackupPassword('');
@@ -272,12 +277,14 @@ export function WalletApp({ t }: { t: Translate }) {
   function exportBackup(part: 'A' | 'B') {
     return run('wallet', { key: 'encrypting', fields: { part } }, async signal => {
       if (!session?.writable || !wallet) return;
+      // A balance refresh between downloads must not change the key pair's backup epoch.
       const meta = { accountId: wallet.accountId, chainId: fromHex(network.chainIdHex), networkName: network.name,
-        hrp: network.hrp, policyEpoch: balance?.account.policyEpoch ?? 0 };
-      const make = part === 'A' ? backupFileA : backupFileB;
-      const file = await encryptBackup(make(wallet.keys, meta), backupPassword);
+        hrp: network.hrp, policyEpoch: wallet.policyEpoch };
+      const w = await walletCrypto();
+      const make = part === 'A' ? w.backupFileA : w.backupFileB;
+      const file = await w.encryptBackup(make(wallet.keys, meta), backupPassword);
       signal.throwIfAborted();
-      download('qubitcent-backup-' + part + '.encrypted.json', file);
+      download(backupFileName(encodeAddress(network.hrp, wallet.accountId), part, wallet.keys), file);
       if (lastExport && lastExport !== part) { setBackupPassword(''); setLastExport(null); }
       else setLastExport(part);
     });
@@ -294,7 +301,8 @@ export function WalletApp({ t }: { t: Translate }) {
       if (mine) { setReview(null); setBalance(null); }
       else setObserved(null);
       const accountId = mine && wallet ? wallet.accountId : publicAccount(observerQuery);
-      const proof = await session.guard.check('account', () => verifyWalletAccount({ ...session.options, accountId }),
+      const w = await walletCrypto();
+      const proof = await session.guard.check('account', () => w.verifyWalletAccount({ ...session.options, accountId }),
         'noBalance');
       signal.throwIfAborted();
       if (mine) setBalance(proof);
@@ -308,7 +316,8 @@ export function WalletApp({ t }: { t: Translate }) {
       setReceipt(null);
       const txHashHex = receiptQuery.trim();
       if (!/^[a-f0-9]{96}$/.test(txHashHex)) throw new WalletError('badId');
-      const result = await session.guard.check('receipt', () => verifyWalletReceipt({
+      const w = await walletCrypto();
+      const result = await session.guard.check('receipt', () => w.verifyWalletReceipt({
         ...session.options, txHashHex, waitForPending: () => pause(signal, 2000),
       }),
         'noProof');
@@ -320,8 +329,9 @@ export function WalletApp({ t }: { t: Translate }) {
 
   async function checkSender(selected: Session, active: ActiveWallet, signal: AbortSignal) {
     signal.throwIfAborted();
+    const w = await walletCrypto();
     const [proof, status] = await Promise.all([
-      selected.guard.check('account', () => verifyWalletAccount({ ...selected.options, accountId: active.accountId }),
+      selected.guard.check('account', () => w.verifyWalletAccount({ ...selected.options, accountId: active.accountId }),
         'noSender'),
       selected.client.status(),
     ]);
@@ -356,17 +366,18 @@ export function WalletApp({ t }: { t: Translate }) {
         expiryHeight: paymentExpiry(height, params.expiryMaxAhead), maxFee: cap ?? 0n,
         body: { type: 'TRANSFER' as const, recipient: recipientId, amount: value },
       };
-      const bounds = transferFeeBounds(params, transfer, account.policy === null);
+      const w = await walletCrypto();
+      const bounds = w.transferFeeBounds(params, transfer, account.policy === null);
       const fee = cap ?? bounds.newRecipient;
       if (fee < bounds.existing) throw new WalletError({ key: 'lowFee', fields: { fee: formatAmount(bounds.existing) } });
       if (fee < bounds.newRecipient) {
-        await session.guard.check('account', () => verifyWalletAccount({ ...session.options, accountId: recipientId }),
+        await session.guard.check('account', () => w.verifyWalletAccount({ ...session.options, accountId: recipientId }),
           { key: 'newFee', fields: { fee: formatAmount(bounds.newRecipient) } });
         signal.throwIfAborted();
       }
       if (value + fee > account.balance) throw new WalletError('insufficient');
-      const { m } = buildTx({ ...transfer, maxFee: fee });
-      const decoded = reviewTransfer({ m, recipient: recipient.trim(), amount: value, maxFee: fee, network });
+      const { m } = w.buildTx({ ...transfer, maxFee: fee });
+      const decoded = w.reviewTransfer({ m, recipient: recipient.trim(), amount: value, maxFee: fee, network });
       setReview({ decoded, proof });
     });
   }
@@ -376,14 +387,16 @@ export function WalletApp({ t }: { t: Translate }) {
       if (!session?.writable || !wallet || !review || !backupsVerified || pending) return;
       const { decoded, proof } = review;
       if (!navigator.locks) throw new WalletError('noLock');
-      const checked = reviewTransfer({ m: decoded.m, recipient: decoded.recipient, amount: decoded.amount, maxFee: decoded.maxFee, network });
+      const w = await walletCrypto();
+      signal.throwIfAborted();
+      const checked = w.reviewTransfer({ m: decoded.m, recipient: decoded.recipient, amount: decoded.amount, maxFee: decoded.maxFee, network });
       if (decoded.digest !== checked.digest || decoded.txIdHex !== checked.txIdHex || decoded.expiryHeight !== checked.expiryHeight ||
           checked.sequence !== proof.account.sequence) {
         throw new WalletError('mutated');
       }
       let latest = proof.height;
       try {
-        await confirmAndBroadcast({
+        await w.confirmAndBroadcast({
           review: checked, confirmed: true, accountIdHex: hex(wallet.accountId),
           lock: { request: (name, callback) => navigator.locks.request(name, { signal }, callback) },
           recheck: async () => {
@@ -407,7 +420,7 @@ export function WalletApp({ t }: { t: Translate }) {
             setFeedback({ section: 'send', text: 'submitting' });
             setPending({ id, accepted: false });
             setReceipt(null); setReceiptQuery(id); setBalance(null); setReview(null);
-            try { requireMatchingTxId(id, await session.client.submit(tx)); }
+            try { w.requireMatchingTxId(id, await session.client.submit(tx)); }
             catch { throw new WalletError('wrongId'); }
             signal.throwIfAborted();
             setPending({ id, accepted: true });
@@ -447,9 +460,9 @@ export function WalletApp({ t }: { t: Translate }) {
           <h2 id="network-options">{t('connect')}</h2>
           <p>{t(localPage ? 'setupLocalHelp' : 'setupWait')}</p>
         </div>
-        {localPage && <button id="local-fill" disabled={busy} onClick={suggestLocal}>{t('setupLocal')}</button>}
+        {localPage && <button id="local-fill" disabled={busy} onClick={() => void suggestLocal()}>{t('setupLocal')}</button>}
       </div>
-      {feedback?.section === 'network' && ['setupLocalBusy','setupLocalFail'].includes(String(feedback.text)) && message('network')}
+      {feedback?.section === 'network' && typeof feedback.text === 'string' && ['setupLocalBusy','setupLocalFail'].includes(feedback.text) && message('network')}
       {suggested && <p role="status" className="w-success">{t('setupLocalDone')}</p>}
       <details ref={advanced} className="w-advanced">
         <summary>{t('setupManual')}</summary>
@@ -481,7 +494,7 @@ export function WalletApp({ t }: { t: Translate }) {
             </div>
           </fieldset>
           <small>{t('remember')}</small>
-          {!['setupLocalBusy','setupLocalFail'].includes(String(feedback?.text)) && message('network')}
+          {!(typeof feedback?.text === 'string' && ['setupLocalBusy','setupLocalFail'].includes(feedback.text)) && message('network')}
           {busy ? <button type="button" className="w-secondary" onClick={reset}>{t('stopCheck')}</button> :
             <button type="submit">{t('pin')}</button>}
         </form>
@@ -513,7 +526,7 @@ export function WalletApp({ t }: { t: Translate }) {
           <h2>{t('wallet')}</h2>
           {!wallet ? <>
             <p>{t('memory')}</p>
-            <button disabled={busy} onClick={createWallet}>{t('create')}</button>
+            <button disabled={busy} onClick={() => void createWallet()}>{t('create')}</button>
             <h3 className="w-divider">{t('restoreTitle')}</h3>
             <BackupFiles t={t} verifying={false} disabled={busy} onOpen={openBackups} />
           </> : <>
@@ -524,19 +537,19 @@ export function WalletApp({ t }: { t: Translate }) {
               {balance && renderBalance(balance)}
               {balance && !matchesPolicy(balance.account, network.chainIdHex, wallet.accountId, wallet.keys) &&
                 <p className="w-error">{t('policyMismatch')}</p>}
-              <button className="w-secondary" disabled={busy || !!review || session.guard.halted} onClick={() => verifyBalance(true)}>{t('balanceCheck')}</button>
+              <button className="w-secondary" disabled={busy || !!review || session.guard.halted} onClick={() => void verifyBalance(true)}>{t('balanceCheck')}</button>
             </> : <p className="w-info">{t('saveNow')}</p>}
             <details open={!backupsVerified}>
               <summary>{backupsVerified ? t('exportAgain') : t('protect')}</summary>
               <div className="w-stack">
                 <label>{t('protectPassword')}
-                  <input dir="auto" type="password" autoComplete="new-password" minLength={12} value={backupPassword} disabled={busy}
+                  <input dir="auto" type="password" autoComplete="new-password" value={backupPassword} disabled={busy}
                     onChange={e => { setBackupPassword(e.target.value); setLastExport(null); }}
                     placeholder={t('passwordLength')} />
                 </label>
                 <small>{t('passwordHelp')}</small>
                 {(['A', 'B'] as const).map(part => <button key={part} className="w-secondary"
-                  disabled={busy || backupPassword.length < 12} onClick={() => exportBackup(part)}>
+                  disabled={busy || !backupPasswordLongEnough(backupPassword)} onClick={() => void exportBackup(part)}>
                   {t('download', { part })} {lastExport === part && <span aria-hidden="true">✓</span>}
                 </button>)}
               </div>
@@ -574,7 +587,7 @@ export function WalletApp({ t }: { t: Translate }) {
             </dl>
             <p>{t('confirmText')}</p>
             <div className="w-row">
-              <button disabled={busy || session.guard.halted} onClick={confirmAndSend}>{t('sign')}</button>
+              <button disabled={busy || session.guard.halted} onClick={() => void confirmAndSend()}>{t('sign')}</button>
               <button className="w-secondary" disabled={busy} onClick={() => { setReview(null); setFeedback(null); }}>{t('cancel')}</button>
             </div>
           </> : <form className="w-stack" onSubmit={e => { e.preventDefault(); void reviewPayment(); }}>

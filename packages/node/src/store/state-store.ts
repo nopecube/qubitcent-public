@@ -129,7 +129,16 @@ export class StateStore {
     return height === undefined ? null : readSnapshot(join(this.#snapshots, `snapshot-${height}.json`));
   }
 
-  /** Snapshot heights on disk, highest first. */
+  /** Snapshot heights on disk, highest first: the candidate restart checkpoints. */
+  snapshotHeights(): Promise<bigint[]> {
+    return this.#snapshotHeights();
+  }
+
+  /** The snapshot at exactly `height`. A malformed file throws (readSnapshot's TypeError). */
+  snapshotAt(height: bigint): Promise<Snapshot> {
+    return readSnapshot(join(this.#snapshots, `snapshot-${height.toString(10)}.json`));
+  }
+
   async #snapshotHeights(): Promise<bigint[]> {
     return (await readdir(this.#snapshots))
       .map((n) => SNAPSHOT_RE.exec(n)?.[1])

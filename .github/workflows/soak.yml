@@ -1,0 +1,55 @@
+name: soak
+
+# Nightly network fault test: four validators behind fault-injecting proxies (isolation, a 2|2
+# split, healing, latency, connection resets, a restart). See scripts/soak.ts for the criteria.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Total run time in minutes
+        default: '20'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soak
+  cancel-in-progress: false
+
+jobs:
+  soak:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.2
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run the fault schedule
+        shell: bash
+        env:
+          MINUTES: ${{ inputs.minutes || '20' }}
+        run: |
+          set -o pipefail
+          node scripts/soak.ts --minutes "$MINUTES" --report "$RUNNER_TEMP/soak.json" | tee "$RUNNER_TEMP/soak.txt"
+      - name: Summarize
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Network soak'
+            echo '```'
+            cat "$RUNNER_TEMP/soak.txt" 2>/dev/null || echo 'no output'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
