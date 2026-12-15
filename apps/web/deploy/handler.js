@@ -93,7 +93,9 @@ export default {
     if (coding === null) return new Response(null, { status: 406, headers });
     const tag = '"' + hash + '-' + coding + '"';
     headers.set('Content-Type', type);
-    headers.set('ETag', tag);
+    // Archived scripts can be repacked without changing their decoded content.
+    // Only the identity representation is guaranteed to be byte-for-byte stable.
+    headers.set('ETag', coding === 'identity' ? tag : 'W/' + tag);
     if (coding !== 'identity') headers.set('Content-Encoding', coding);
     // The front proxy can negotiate a different coding on the visitor-facing hop.
     // Keep documents byte-exact. Limit edge transcoding to reviewed static bundles.

@@ -1,3 +1,4 @@
+import { readPreparation } from './testnet-status.ts';
 import { headlineParts } from './src/lib/headline.ts';
 import { illustrate } from './illustrations.ts';
 import { readFileSync } from 'node:fs';
@@ -60,7 +61,13 @@ export function metaLinks(lang: Locale, suffix: string, name: string, descriptio
 export async function overview(template: string, lang: Locale) {
   const labels: typeof english = (await import(catalogUrl('site-locales', lang))).default;
   const [first, focus, end] = headlineParts(lang, labels.title).map(escapeText);
+  const status = readPreparation();
   const html = illustrate(template)
+    .replaceAll('{{reviewed}}', status.reviewed)
+    .replace('{{statusEvidence}}', escapeText(status.evidence))
+    .replace('{{days}}', String(status.verifiedPublicDays))
+    .replace('{{keys}}', String(status.approvedValidatorKeys))
+    .replace('{{sources}}', String(status.verifiedHttpsSources))
     .replace('<!--headline-->', first + '<em>' + focus + '</em>' + end)
     .replace('lang="en"', 'lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"')
     .replace('<!--traffic-bars-->', trafficBars(labels))

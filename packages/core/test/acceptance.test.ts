@@ -347,12 +347,18 @@ test('AT-15 unknown suite and malformed signatures never take a weaker path', as
   const withWitness = (suiteId: number, sigA: Bytes, sigB: Bytes): Bytes =>
     concat(d.m, new Writer().u16(suiteId).bytes(sigA).bytes(sigB).u8(0).finish());
   const zeros = (n: number): Bytes => new Uint8Array(n);
+  // The wire format has a fixed boundary. A random first byte of B can restore
+  // the missing last byte of A, so exercise both outcomes explicitly.
+  const shortA = d.witness.sigA.slice(0, -1);
+  const lastA = d.witness.sigA.slice(-1);
+  const different = Uint8Array.of(lastA[0]! ^ 1);
   const attempts: [string, Bytes, ErrorCode][] = [
     ['unknown suite id', withWitness(0x7777, d.witness.sigA, d.witness.sigB), 'E_DECODE'],
     ['a witness of another suite than the policy', withWitness(QC_SUITE_T2.id, zeros(ALGOS['ml-dsa-87'].sigLen), zeros(ALGOS['slh-dsa-sha2-192s'].sigLen)), 'E_SUITE'],
     ['signature package one byte short', f.transferSeq1.slice(0, -1), 'E_DECODE'],
     ['signature package one byte long', concat(f.transferSeq1, Uint8Array.of(0)), 'E_DECODE'],
-    ['A shorter, B longer by one byte', withWitness(QC_SUITE_1.id, d.witness.sigA.slice(0, -1), concat(d.witness.sigB, Uint8Array.of(0))), 'E_SIG_A'],
+    ['short A, different boundary byte', withWitness(QC_SUITE_1.id, shortA, concat(different, d.witness.sigB)), 'E_SIG_A'],
+    ['short A, matching boundary byte and changed B', withWitness(QC_SUITE_1.id, shortA, concat(lastA, flipped(d.witness.sigB))), 'E_SIG_B'],
     ['corrupted A', encodeTx(d.m, { ...d.witness, sigA: flipped(d.witness.sigA) }), 'E_SIG_A'],
     ['corrupted B', encodeTx(d.m, { ...d.witness, sigB: flipped(d.witness.sigB) }), 'E_SIG_B'],
     ['all-zero signatures', encodeTx(d.m, { ...d.witness, sigA: zeros(d.witness.sigA.length), sigB: zeros(d.witness.sigB.length) }), 'E_SIG_A'],

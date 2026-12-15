@@ -1,5 +1,6 @@
 // The edge worker built by scripts/site-bundle.ts, exercised against a small synthetic site.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -103,7 +104,12 @@ test('site worker: hashed assets are immutable and negotiate brotli, gzip or ide
   assert.equal(await plain.text(), SCRIPT);
   assert.notEqual(br.headers.get('etag'), gzip.headers.get('etag'), 'an ETag is never shared across encodings');
   assert.equal((await get('/assets/app-abc123.js', { encoding: 'identity;q=0' })).status, 406);
+  const gzipTag = gzip.headers.get('etag')!;
+  assert.ok(gzipTag.startsWith('W/'));
+  assert.equal((await get('/assets/app-abc123.js', { encoding: 'gzip', headers: { 'If-None-Match': gzipTag } })).status, 304);
+  assert.equal((await get('/assets/app-abc123.js', { headers: { 'If-None-Match': gzipTag } })).status, 200);
   const etag = plain.headers.get('etag')!;
+  assert.ok(!etag.startsWith('W/'));
   assert.equal((await get('/assets/app-abc123.js', { headers: { 'If-None-Match': etag } })).status, 304);
 });
 
@@ -160,6 +166,32 @@ test('site bundle: output is deterministic, keeps earlier hashed assets and list
   assert.equal((await (await load(next.worker)).fetch(new Request('https://qubitcent.org/assets/old-999.js'))).status, 200);
   assert.deepEqual(Object.keys(next.manifest), Object.keys(assetsOf(next.worker)));
   assert.match(site.manifest['/index.html']!, /^[0-9a-f]{64}$/);
+});
+
+test('site bundle: retained scripts with different imports share storage across releases', async () => {
+  const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+  const tail = Array.from({ length: 1200 }, (_, i) => '//' + hash(String(i)) + '\n').join('');
+  const sources = ['abc', 'def', 'xyz'].map(id => ['/assets/old-' + id + '.js', 'import "./' + id + '.js";\n' + tail]);
+  const previous = Object.fromEntries(sources.map(([path, text]) =>
+    [path, ['text/javascript', hash(text), gzipSync(text).toString('base64'), null]]));
+  const options = { dist, handler: HANDLER, commit: 'next', keep: '\nconst assets = ' + JSON.stringify(previous) + ';', now: NOW };
+  const basic = bundleSite(options);
+  const gzipBudget = Math.floor(gzipSync(basic.worker).length / 2);
+  const next = bundleSite({ ...options, gzipBudget });
+  assert.ok(gzipSync(next.worker).length <= gzipBudget);
+  assert.deepEqual(next.manifest, basic.manifest);
+  assert.equal(bundleSite({ ...options, gzipBudget, keep: next.worker }).worker, next.worker);
+  const retained = assetsOf(next.worker);
+  const instance = await load(next.worker);
+  for (const [path, text] of sources) {
+    assert.equal(retained[path][1], hash(text));
+    const request = new Request('https://qubitcent.org' + path);
+    assert.equal(await (await instance.fetch(request)).text(), text);
+    request.headers.set('Accept-Encoding', 'gzip');
+    const response = await instance.fetch(request);
+    assert.equal(response.headers.get('Content-Encoding'), 'gzip');
+    assert.equal(gunzipSync(Buffer.from(await response.arrayBuffer())).toString(), text);
+  }
 });
 
 test('site bundle: the response policy must be complete', () => {

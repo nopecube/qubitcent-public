@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { brotliCompressSync, brotliDecompressSync, constants, gunzipSync, gzipSync } from 'node:zlib';
+import { brotliCompressSync, brotliDecompressSync, constants, deflateRawSync, gunzipSync, gzipSync } from 'node:zlib';
 
 /** [content type, sha256, gzip or raw base64, brotli base64 | null when absent]. */
 export type AssetRecord = [string, string, string] | [string, string, string, string | null];
@@ -62,12 +62,59 @@ function encode(type: string, bytes: Uint8Array): AssetRecord {
   return [type, hash, Buffer.from(bytes).toString('base64')];
 }
 
-/** Recovers the asset table from a worker this script produced. */
+type SharedScripts = [body: string, copies: [path: string, trailer: string][]][];
+const SHARED = '\nconst sharedScripts = ';
+
+// A change to import hashes can leave several large, archived scripts identical
+// after the first few imports. Store their matching DEFLATE blocks just once.
+function shareScripts(files: Record<string, AssetRecord>, scripts: Map<string, Buffer>): SharedScripts {
+  // The 10-byte gzip header, stored block, and sync flush end on a base64
+  // boundary with a 514-byte prefix. Never share a partial base64 quantum.
+  const split = 514;
+  const groups = new Map<string, string[]>();
+  for (const [path, raw] of scripts) {
+    const key = sha256(raw.subarray(split));
+    const paths = groups.get(key) ?? [];
+    paths.push(path);
+    groups.set(key, paths);
+  }
+  const shared: SharedScripts = [];
+  for (const paths of groups.values()) {
+    if (paths.length < 2) continue;
+    const body = deflateRawSync(scripts.get(paths[0])!.subarray(split), { level: 9 });
+    const aligned = body.length - body.length % 3;
+    const middle = body.subarray(0, aligned).toString('base64');
+    const copies: [string, string][] = [];
+    for (const path of paths) {
+      const raw = scripts.get(path)!;
+      const gzip = Buffer.from(files[path][2], 'base64');
+      const first = deflateRawSync(raw.subarray(0, split), { level: 0, finishFlush: constants.Z_SYNC_FLUSH });
+      const prefix = Buffer.concat([gzip.subarray(0, 10), first]).toString('base64');
+      // The original gzip member's CRC and size still describe the same script.
+      const trailer = Buffer.concat([body.subarray(aligned), gzip.subarray(-8)]).toString('base64');
+      assert.deepEqual(gunzipSync(Buffer.from(prefix + middle + trailer, 'base64')), raw);
+      files[path][2] = prefix;
+      copies.push([path, trailer]);
+    }
+    shared.push([middle, copies]);
+  }
+  return shared;
+}
+
+/** Recovers both earlier and shared asset tables without executing the worker. */
 export function assetsOf(worker: string): Record<string, AssetRecord> {
   const marker = '\nconst assets = ';
   const at = worker.lastIndexOf(marker);
   assert.ok(at >= 0, 'not a site worker');
-  return JSON.parse(worker.slice(at + marker.length).trim().replace(/;$/, '')) as Record<string, AssetRecord>;
+  const [table, extra] = worker.slice(at + marker.length).split(SHARED);
+  const files = JSON.parse(table.trim().replace(/;$/, '')) as Record<string, AssetRecord>;
+  if (extra !== undefined) {
+    const shared = JSON.parse(extra.split(';\n', 1)[0]) as SharedScripts;
+    for (const [body, copies] of shared) {
+      for (const [path, trailer] of copies) files[path][2] += body + trailer;
+    }
+  }
+  return files;
 }
 
 const SECURITY_TXT = '/.well-known/security.txt';
@@ -112,6 +159,7 @@ export function bundleSite(o: { dist: string; handler: string; commit: string; k
     files['/' + rel] = encode(type, readFileSync(path));
   }
   assert.ok(files['/index.html'] && files['/404.html'], 'dist needs index.html and 404.html');
+  const scripts = new Map<string, Buffer>();
   if (o.keep !== undefined) {
     // Retain the original bytes. Older bundles only need one compressed form.
     for (const [path, record] of Object.entries(assetsOf(o.keep))) {
@@ -124,10 +172,18 @@ export function bundleSite(o: { dist: string; handler: string; commit: string; k
         continue;
       }
       files[path] = record.length === 4 ? [record[0], record[1], record[2], null] : record;
+      if (o.gzipBudget !== undefined && path.endsWith('.js') && record.length === 4 &&
+        data.length >= 32 * 1024 && data[3] === 0 && content.length >= 64 * 1024) {
+        scripts.set(path, content);
+      }
     }
   }
   const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
-  const render = () => `// Qubitcent public distribution ${o.commit}\n${o.handler}\nconst policy = ${JSON.stringify(policy, null, 2)};\nconst assets = ${JSON.stringify(sorted)};\n`;
+  const shared = shareScripts(sorted, scripts);
+  // Reassemble once at module initialization. Serving a request is unchanged.
+  const restore = shared.length ? SHARED + JSON.stringify(shared) + ';\n' +
+    'for (const [body, copies] of sharedScripts) for (const [path, trailer] of copies) assets[path][2] += body + trailer;\n' : '\n';
+  const render = () => `// Qubitcent public distribution ${o.commit}\n${o.handler}\nconst policy = ${JSON.stringify(policy, null, 2)};\nconst assets = ${JSON.stringify(sorted)};${restore}`;
   let worker = render();
   if (o.gzipBudget !== undefined) {
     const budget = o.gzipBudget;

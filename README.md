@@ -38,10 +38,12 @@ See [how the local checks and fee work](docs/web.md#payment-simulation) or [veri
 
 ## Run it locally
 
-Use Git and Node.js 24 with bundled OpenSSL 3.5. The reference Mac build uses Node.js 24.22.2 and OpenSSL 3.5.9. To reproduce the [research release](https://github.com/nopecube/qubitcent-public/releases/tag/v0.1.0-research.1), start with a fresh Git checkout. Compare the printed commit with the [release record](docs/testnet-status.md#research-release) before installing.
+Use Git and Node.js 24 with bundled OpenSSL 3.5. The reference Mac build uses Node.js 24.22.2 and OpenSSL 3.5.9. The examples below follow the current research code on `main`. Record the printed commit with your results so others can repeat your run.
+
+To reproduce the [first research release](https://github.com/nopecube/qubitcent-public/releases/tag/v0.1.0-research.1), substitute `--branch v0.1.0-research.1` for `--branch main` in a separate checkout. Compare its commit with the [release record](docs/testnet-status.md#research-release) before installing. Follow the instructions in that checkout. Later changes on `main` are outside the tagged release.
 
 ```sh
-git clone --branch v0.1.0-research.1 https://github.com/nopecube/qubitcent-public.git
+git clone --branch main https://github.com/nopecube/qubitcent-public.git
 cd qubitcent-public
 git rev-parse HEAD
 node --version

@@ -201,10 +201,21 @@ test('operator links and preparation status match the public form and the offlin
   }
   assert.match(english.opIntro, /has not started/);
   assert.match(english.opLang, /await review/);
-  assert.match(page, /id="operators"[\s\S]+?0 \/ 30<\/dd>/);
-  for (const code of Object.keys(languages)) {
+  assert.match(english.opKeys, /Wait for approval/);
+  const { overview, locales } = await import('../discovery.ts');
+  const status = JSON.parse(await load('../public/testnet-status.json'));
+  for (const code of locales) {
+    const html = await overview(page, code);
+    const panel = html.split('<div class="campaign">')[1]!.split('</dl>')[0]!;
+    assert.ok(panel.includes('href="' + status.evidence + '"'), code);
+    assert.ok(panel.includes('datetime="' + status.reviewed + '" dir="ltr">' + status.reviewed + '</time>'), code);
+    assert.deepEqual([...panel.matchAll(/<dd dir="ltr">([^<]+)<\/dd>/g)].map(m => m[1]), [
+      status.verifiedPublicDays + ' / 30', status.approvedValidatorKeys + ' / 64', status.verifiedHttpsSources + ' / 2',
+    ], code);
     const labels = code === 'en' ? english : (await import('../src/site-locales/' + code + '.ts')).default;
     for (const key of Object.keys(english).filter(k => /^op[A-Z]/.test(k))) assert.ok(labels[key]?.trim(), code + ' ' + key);
+    assert.ok(panel.includes(labels.opVotes) && panel.includes(labels.opObservers), code);
+    assert.match(labels.opObservers, /HTTPS/);
     assert.match(labels.opPlan, /30/);
     assert.match(labels.opWatch, /64/);
     assert.match(labels.opWatch, /120/);
@@ -265,6 +276,7 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
   for (const patch of [
     { applications: 'closed' }, { publicConnections: 'open' }, { endpoints: ['https://example.org'] },
     { realValue: true }, { verifiedPublicDays: 1 }, { openingDecision: 'approved' }, { publicChainId: 'candidate' },
+    { approvedValidatorKeys: 65 }, { verifiedHttpsSources: 3 }, { approvedValidatorKeys: '1' },
     { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: false },
     { confidentialReportingVerified: 'true' }, { confidentialReportingVerified: undefined },
     { reportingDrillDate: undefined }, { reportingDrillDate: '2026-12-15' }, { reviewed: '2026-12-13' },
