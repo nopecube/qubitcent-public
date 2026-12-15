@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         # Validators and observers usually run on Linux.
-        os: [ubuntu-latest, windows-latest, macos-26]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
