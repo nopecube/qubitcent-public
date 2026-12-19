@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network performance and recovery | Qubitcent</title>
+<meta name="description" content="Measured results from Qubitcent's 64-validator private recovery rehearsals, including the incomplete long run and its limits.">
+<link rel="canonical" href="https://qubitcent.org/network-performance/">
+<link rel="stylesheet" href="/network-performance/style.css">
+</head>
+<body>
+<header><a href="/">Qubitcent <small>QBCT</small></a><nav aria-label="Project"><a href="/testnet/">Testnet</a><a href="https://github.com/nopecube/qubitcent-public">GitHub</a></nav></header>
+<main>
+<p class="eyebrow">Engineering · 19 December 2026</p>
+<h1>Network performance &amp; recovery</h1>
+<p class="lead">A transparent record of the 64-validator private rehearsal. Synthetic payments ran across two hosts managed by one operator.</p>
+<section class="alert" aria-labelledby="status"><p class="eyebrow">Latest long run · Incomplete</p><h2 id="status">The 24-hour target was not met</h2>
+<p>The Windows worker timed out at H730. H729 was the last verified common height. The joint load window lasted 6 h 34 min, with 23,296 load payments and 23,264 receipts. Only the first of three planned cuts was reached.</p></section>
+<section><h2>Recovery evidence</h2>
+<div class="grid"><article><p class="eyebrow">Long run · First cut</p><h3>14.759 s</h3><p>Observed upper bound at H278 for 64/64 validators to converge on the same block.</p></article>
+<article><p class="eyebrow">Short gate · Passed</p><h3>3 of 3 cuts</h3><p>64/64 converged at H7, H20 and H29 in 17.025 s, 21.460 s and 15.257 s. The gate lasted 933 s.</p></article></div>
+<p>Stored certificates at the short-gate cuts had 64, 57 and 64 votes. Convergence of 64 validators does not mean each certificate has 64 signatures.</p></section>
+<section><h2>What changed between runs</h2>
+<div class="table"><table><caption>Earlier completed run and latest incomplete run</caption><thead><tr><th scope="col">Measure</th><th scope="col">Earlier</th><th scope="col">Latest</th></tr></thead>
+<tbody><tr><th scope="row">Joint load time</th><td>24 h 1 min</td><td>6 h 34 min</td></tr>
+<tr><th scope="row">Load payments</th><td>94,688</td><td>23,296</td></tr>
+<tr><th scope="row">Mac peak memory</th><td>5,087 MiB</td><td>3,533 MiB</td></tr>
+<tr><th scope="row">Windows peak memory</th><td>4,139 MiB</td><td>4,250 MiB</td></tr>
+<tr><th scope="row">Windows commit p95</th><td>39.873 s</td><td>74.757 s</td></tr>
+<tr><th scope="row">Windows queue drops</th><td>485,289</td><td>241</td></tr></tbody></table></div>
+<p>Run durations and cut schedules differ. The latest run also coalesced 18,649,765 messages and throttled 492. Queue drops alone cannot establish total work saved. These results do not prove a speedup or public-network readiness.</p></section>
+<section><h2>Next verification</h2><p>Investigate the Windows tail latency and H730 deadline, then repeat the full 24-hour load with three cuts. Independent operators and a public test network remain unverified. No real funds were used.</p>
+<p><a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.md">Read the methodology and full comparison</a></p></section>
+</main>
+<footer><a href="/">Back to Qubitcent</a><a href="https://github.com/nopecube/qubitcent-public">Source repository</a></footer>
+</body></html>

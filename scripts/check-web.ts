@@ -31,10 +31,17 @@ assert.ok(readdirSync(join(dist, 'assets')).some(file => /^sign\.worker-.*\.js$/
 const rootUrl = 'https://qubitcent.org/';
 const sitemap = load('sitemap.xml').toString();
 const languageKeys = Object.keys(languages);
-assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3 * languageKeys.length + publicationPaths.length);
+assert.equal((sitemap.match(/<loc>/g) ?? []).length, 3 * languageKeys.length + publicationPaths.length + 1);
 assert.ok(!sitemap.includes('wallet'));
-assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, 3 * languageKeys.length + publicationPaths.length);
-assert.equal(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])).size, 3 * languageKeys.length + publicationPaths.length);
+const performance = load('network-performance/index.html').toString();
+assert.ok(sitemap.includes('<loc>' + rootUrl + 'network-performance/</loc>'));
+assert.ok(performance.includes('<link rel="canonical" href="' + rootUrl + 'network-performance/">'));
+assert.ok(performance.includes('The 24-hour target was not met'));
+assert.doesNotMatch(performance, /<script|<style\b|style=/);
+assert.ok(load('network-performance/style.css').length > 0);
+
+assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, 3 * languageKeys.length + publicationPaths.length + 1);
+assert.equal(new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])).size, 3 * languageKeys.length + publicationPaths.length + 1);
 for (const page of publicationPaths) {
   const url = rootUrl + page + '/';
   const html = load(page + '/index.html').toString();

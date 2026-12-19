@@ -14,6 +14,8 @@
 
 Nopecube LLC started Qubitcent and will transfer full stewardship to the community. The [reference source](https://github.com/nopecube/qubitcent-public) uses the [MIT license](LICENSE). The [community handover plan](docs/community-handover.md) explains how contributors will choose maintainers and verify the transfer of release and infrastructure control.
 
+See the [network performance and recovery record](docs/network-performance.md) for the latest incomplete long run and the separate passed short gate.
+
 ## Join the public testnet effort
 
 **Applications are open. Public connections are closed.** Start at [qubitcent.org/testnet](https://qubitcent.org/testnet/) or read the [participation guide](docs/testnet-join.md) for the roles, a sample application and what happens next.
