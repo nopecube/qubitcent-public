@@ -1,0 +1,465 @@
+{
+  "scope": "Private synthetic payments. One operator, 32 validators per host, 43 of 64 required. Load counts exclude one warm-up. See network-performance.md for definitions and omitted trials.",
+  "long": [
+    {
+      "run": 30,
+      "dateUTC": "2026-12-20",
+      "targetSeconds": 86400,
+      "outcome": "PASS",
+      "lastHeight": 2270,
+      "transfers": 72576,
+      "receipts": 72576,
+      "minimumSigners": 43,
+      "recoveries": [
+        {
+          "height": 241,
+          "upperMs": 19504,
+          "savedVotes": 64
+        },
+        {
+          "height": 1161,
+          "upperMs": 20738,
+          "savedVotes": 64
+        },
+        {
+          "height": 2073,
+          "upperMs": 34623,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 4043.14,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 4227.45,
+        "queueDrops": 2367,
+        "firstBatchMs": 46965,
+        "receiptMs": {
+          "p50": 84362,
+          "p95": 128452,
+          "p99": 142070,
+          "worst": 196229
+        },
+        "receiptsOver120s": 7296,
+        "framedMiBPerHeight": 417.986
+      }
+    },
+    {
+      "run": 31,
+      "dateUTC": "2026-12-21",
+      "targetSeconds": 86400,
+      "outcome": "INCOMPLETE",
+      "lastHeight": 1115,
+      "transfers": 35648,
+      "receipts": 35616,
+      "minimumSigners": 43,
+      "recoveries": [
+        {
+          "height": 250,
+          "upperMs": 22438
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 3422.11,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 3745.41,
+        "queueDrops": 650,
+        "firstBatchMs": 51564,
+        "receiptMs": {
+          "p50": 67380,
+          "p95": 134281,
+          "p99": 208878,
+          "worst": 281657
+        },
+        "receiptsOver120s": 2368
+      }
+    },
+    {
+      "run": 33,
+      "dateUTC": "2026-12-21",
+      "targetSeconds": 86400,
+      "outcome": "INCOMPLETE",
+      "lastHeight": 185,
+      "transfers": 5888,
+      "receipts": 5856,
+      "minimumSigners": 64,
+      "recoveries": [],
+      "mac": {
+        "peakRssMiB": 2311.56,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2906.86,
+        "queueDrops": 0,
+        "firstBatchMs": 47506,
+        "receiptMs": {
+          "p50": 59911,
+          "p95": 66857,
+          "p99": 75461,
+          "worst": 78395
+        },
+        "receiptsOver120s": 0
+      }
+    },
+    {
+      "run": 38,
+      "dateUTC": "2026-12-24",
+      "targetSeconds": 86400,
+      "outcome": "PASS",
+      "lastHeight": 2684,
+      "transfers": 85824,
+      "receipts": 85824,
+      "minimumSigners": 45,
+      "recoveries": [
+        {
+          "height": 297,
+          "upperMs": 20862,
+          "savedVotes": 64
+        },
+        {
+          "height": 1367,
+          "upperMs": 26301,
+          "savedVotes": 64
+        },
+        {
+          "height": 2457,
+          "upperMs": 26288,
+          "savedVotes": 47
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 3516.48,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 3338.8,
+        "queueDrops": 0,
+        "firstBatchMs": 41360,
+        "receiptMs": {
+          "p50": 67826,
+          "p95": 92275,
+          "p99": 109153,
+          "worst": 141629
+        },
+        "receiptsOver120s": 448,
+        "framedMiBPerHeight": 214.002
+      }
+    },
+    {
+      "run": 40,
+      "dateUTC": "2026-12-27",
+      "targetSeconds": 86400,
+      "outcome": "INCOMPLETE",
+      "lastHeight": 1082,
+      "transfers": 34592,
+      "receipts": 34560,
+      "minimumSigners": 47,
+      "recoveries": [
+        {
+          "height": 331,
+          "upperMs": 14557
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2352.73,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 3407.8,
+        "queueDrops": 64,
+        "firstBatchMs": 41228,
+        "receiptMs": {
+          "p50": 49297,
+          "p95": 63954,
+          "p99": 98479,
+          "worst": 273560
+        },
+        "receiptsOver120s": 256
+      }
+    },
+    {
+      "run": 41,
+      "dateUTC": "2026-12-28",
+      "targetSeconds": 86400,
+      "outcome": "INCOMPLETE",
+      "lastHeight": 102,
+      "transfers": 3232,
+      "receipts": 3200,
+      "minimumSigners": 51,
+      "recoveries": [],
+      "mac": {
+        "peakRssMiB": 2199.98,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2238.97,
+        "queueDrops": 0,
+        "firstBatchMs": 88765,
+        "receiptMs": {
+          "p50": 71967,
+          "p95": 116602,
+          "p99": 127409,
+          "worst": 128524
+        },
+        "receiptsOver120s": 128
+      }
+    },
+    {
+      "run": 42,
+      "dateUTC": "2026-12-28",
+      "targetSeconds": 86400,
+      "outcome": "INCOMPLETE",
+      "lastHeight": 783,
+      "transfers": 25024,
+      "receipts": 24992,
+      "minimumSigners": 43,
+      "recoveries": [
+        {
+          "height": 275,
+          "upperMs": 17224
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2376.97,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2540.59,
+        "queueDrops": 0,
+        "firstBatchMs": 51656,
+        "receiptMs": {
+          "p50": 50817,
+          "p95": 68618,
+          "p99": 188356,
+          "worst": 371665
+        },
+        "receiptsOver120s": 416
+      }
+    }
+  ],
+  "short": [
+    {
+      "run": 38,
+      "dateUTC": "2026-12-24",
+      "targetSeconds": 900,
+      "outcome": "PASS",
+      "lastHeight": 43,
+      "transfers": 1312,
+      "receipts": 1312,
+      "minimumSigners": 44,
+      "recoveries": [
+        {
+          "height": 7,
+          "upperMs": 16390,
+          "savedVotes": 59
+        },
+        {
+          "height": 21,
+          "upperMs": 16274,
+          "savedVotes": 47
+        },
+        {
+          "height": 32,
+          "upperMs": 16369,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2393.23,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2086.17,
+        "queueDrops": 0,
+        "firstBatchMs": 45822,
+        "receiptMs": {
+          "p50": 47564,
+          "p95": 53530,
+          "p99": 57995,
+          "worst": 57995
+        },
+        "receiptsOver120s": 0,
+        "framedMiBPerHeight": 206.486
+      }
+    },
+    {
+      "run": 39,
+      "dateUTC": "2026-12-27",
+      "targetSeconds": 900,
+      "outcome": "PASS",
+      "lastHeight": 44,
+      "transfers": 1344,
+      "receipts": 1344,
+      "minimumSigners": 56,
+      "recoveries": [
+        {
+          "height": 7,
+          "upperMs": 12949,
+          "savedVotes": 64
+        },
+        {
+          "height": 21,
+          "upperMs": 14214,
+          "savedVotes": 64
+        },
+        {
+          "height": 32,
+          "upperMs": 18063,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2143.56,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2198.63,
+        "queueDrops": 0,
+        "firstBatchMs": 65571,
+        "receiptMs": {
+          "p50": 45016,
+          "p95": 52431,
+          "p99": 65571,
+          "worst": 65571
+        },
+        "receiptsOver120s": 0,
+        "framedMiBPerHeight": 209.924
+      }
+    },
+    {
+      "run": 40,
+      "dateUTC": "2026-12-27",
+      "targetSeconds": 900,
+      "outcome": "PASS",
+      "lastHeight": 46,
+      "transfers": 1408,
+      "receipts": 1408,
+      "minimumSigners": 57,
+      "recoveries": [
+        {
+          "height": 8,
+          "upperMs": 14027,
+          "savedVotes": 64
+        },
+        {
+          "height": 22,
+          "upperMs": 15092,
+          "savedVotes": 64
+        },
+        {
+          "height": 35,
+          "upperMs": 14871,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2159.78,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2132.78,
+        "queueDrops": 0,
+        "firstBatchMs": 40586,
+        "receiptMs": {
+          "p50": 43564,
+          "p95": 51206,
+          "p99": 53940,
+          "worst": 53940
+        },
+        "receiptsOver120s": 0,
+        "framedMiBPerHeight": 200.286
+      }
+    },
+    {
+      "run": 41,
+      "dateUTC": "2026-12-28",
+      "targetSeconds": 900,
+      "outcome": "PASS",
+      "lastHeight": 29,
+      "transfers": 864,
+      "receipts": 864,
+      "minimumSigners": 50,
+      "recoveries": [
+        {
+          "height": 5,
+          "upperMs": 16726,
+          "savedVotes": 64
+        },
+        {
+          "height": 16,
+          "upperMs": 14573,
+          "savedVotes": 64
+        },
+        {
+          "height": 23,
+          "upperMs": 17676,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2234.48,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2010.13,
+        "queueDrops": 0,
+        "firstBatchMs": 116924,
+        "receiptMs": {
+          "p50": 72705,
+          "p95": 115166,
+          "p99": 116925,
+          "worst": 116925
+        },
+        "receiptsOver120s": 0,
+        "framedMiBPerHeight": 284.122
+      }
+    },
+    {
+      "run": 42,
+      "dateUTC": "2026-12-28",
+      "targetSeconds": 900,
+      "outcome": "PASS",
+      "lastHeight": 39,
+      "transfers": 1184,
+      "receipts": 1184,
+      "minimumSigners": 47,
+      "recoveries": [
+        {
+          "height": 7,
+          "upperMs": 17524,
+          "savedVotes": 64
+        },
+        {
+          "height": 19,
+          "upperMs": 20873,
+          "savedVotes": 64
+        },
+        {
+          "height": 29,
+          "upperMs": 17014,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2105.02,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 1974.83,
+        "queueDrops": 0,
+        "firstBatchMs": 53433,
+        "receiptMs": {
+          "p50": 53434,
+          "p95": 64612,
+          "p99": 67451,
+          "worst": 67451
+        },
+        "receiptsOver120s": 0,
+        "framedMiBPerHeight": 212.184
+      }
+    }
+  ]
+}
