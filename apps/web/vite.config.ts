@@ -116,6 +116,6 @@ export default defineConfig(({ command }) => ({
   preview: { host: '127.0.0.1', headers },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { protocol: resolve(root, reader), testnet: resolve(root, 'testnet/index.html'), handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
+    rolldownOptions: { input: { protocol: resolve(root, reader), testnet: resolve(root, 'testnet/index.html'), handover: resolve(root, 'handover/index.html'), index: resolve(root, 'index.html'), wallet: resolve(root, 'wallet.html') } },
   },
 }));

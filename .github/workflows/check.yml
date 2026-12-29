@@ -1,6 +1,16 @@
 name: checks
 
 on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: macOS image for the complete test suite
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-26
+          - macos-26-intel
   pull_request:
   push:
     branches: [main]
@@ -24,16 +34,15 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          # Exercise both Mac architectures across the mirrors. Intel avoids
-          # the public ARM queue. Apple silicon keeps billed runs shorter.
-          - ${{ github.event.repository.private && 'macos-26' || 'macos-26-intel' }}
+          # Limit manual selection to standard hosted images. Keep all three OS checks.
+          - ${{ inputs.mac == 'macos-26' && 'macos-26' || inputs.mac == 'macos-26-intel' && 'macos-26-intel' || 'macos-15-intel' }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.2
           package-manager-cache: false
