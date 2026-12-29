@@ -1601,6 +1601,19 @@ test('4 validators commit 3 heights with dual-signed votes', ENGINE_TEST, async 
   });
 });
 
+/** Three signers can decide, but the absent fourth signature keeps the commit timer open. */
+const commitWithThree = async (c: Cluster, clock: ManualClock, height: bigint, deadline: number): Promise<void> => {
+  await waitFor(`all nodes decide height ${height}`, () => c.running().every((n) => {
+    const state = n.run.engine.state();
+    return state.height === height && state.step === 'COMMIT';
+  }), deadline - Date.now());
+  clock.advance(c.fx.config.commitMs);
+  await waitFor(`all nodes store height ${height}`, () =>
+    c.running().every((n) => n.run.blocks.length >= Number(height)), deadline - Date.now());
+  sameChain(c, Number(height));
+  for (const n of c.running()) assert.equal(commitSigs(n.run.blocks[Number(height) - 1]!.commit).length, 3);
+};
+
 test('a restarted validator abstains at its unresolved signed height and resumes after a quorum commit', ENGINE_TEST, async () => {
   const fx = await getEngineFx();
   const index = proposerIndex(fx, fx.vals1, 0);
@@ -1616,13 +1629,27 @@ test('a restarted validator abstains at its unresolved signed height and resumes
     validatorIndex: fx.vals1.indexOf(address),
   };
 
-  await withCluster({ run: allBut(), previousVotes: new Map([[index, vote]]) }, async (c) => {
+  const clock = new ManualClock(GENESIS_TIME_MS);
+  await withCluster({ run: allBut(), clock, previousVotes: new Map([[index, vote]]) }, async (c) => {
     const node = c.nodes[index]!;
     const r = node.run!;
     assert.equal(r.engine.state().signingPausedUntil, 1n);
 
-    await waitFor('the restarted node observes a quorum commit at height 1', () => r.blocks.length > 0, heightBudget(fx));
-    assert.ok(r.blocks[0]!.commit.round > 0, 'the other validators committed in a later round');
+    // Only expire the absent proposer's round. Signing speed must not expire the next one.
+    const deadline = Date.now() + heightBudget(fx);
+    const remaining = () => deadline - Date.now();
+    await waitFor('round zero on all four nodes', () => c.running().every((n) => {
+      const state = n.run.engine.state();
+      return state.round === 0 && state.step === 'PROPOSE';
+    }), remaining());
+    clock.advance(fx.config.proposeMs);
+    await waitFor('three nil precommits on every node', () =>
+      c.running().every((n) => countChar(n.run.engine.state().votes.precommit, 'n') === 3), remaining());
+    assert.equal(c.log.proposal(node.id, 1n, 0), undefined);
+    assert.equal(r.engine.state().signingPausedUntil, 1n);
+    clock.advance(fx.config.precommitMs);
+    await commitWithThree(c, clock, 1n, deadline);
+    assert.equal(r.blocks[0]!.commit.round, 1);
     assert.equal(r.blocks[0]!.commit.signatures[vote.validatorIndex]!.flag, BLOCK_ID_FLAG.ABSENT);
     assert.ok(!c.log.votesOf(node.id).some((v) => v.height === 1n));
     assert.equal(r.engine.state().signingPausedUntil, null);
@@ -2305,10 +2332,14 @@ test('two validators down makes no progress', ENGINE_TEST, async () => {
   const p = proposerIndex(fx, fx.vals1, 0);
   const other = allBut(p)[0]!;
   const down = allBut(p, other);
-  await withCluster({ run: [p, other], down }, async (c) => {
+  const clock = new ManualClock(GENESIS_TIME_MS);
+  await withCluster({ run: [p, other], down, clock }, async (c) => {
     await waitFor('both prevote the proposal', () => c.running().every((n) => countChar(n.run.engine.state().votes.prevote, 'x') === 2), heightBudget(fx));
-    await sleep(2 * (fx.config.prevoteMs + fx.config.precommitMs));
+    // Let both signatures arrive before testing that time alone cannot create a quorum.
+    clock.advance(fx.config.proposeMs + 2 * (fx.config.prevoteMs + fx.config.precommitMs));
+    await settle();
     for (const n of c.running()) {
+      assert.equal(c.log.vote(n.id, VOTE_TYPE.PRECOMMIT, 1n, 0), undefined);
       const st = n.run.engine.state();
       assert.equal(st.height, 1n);
       assert.equal(st.round, 0, 'no 2/3 of anything: no timeout starts, no round change');
@@ -2402,31 +2433,41 @@ test('double vote produces evidence that slashes in a later block', ENGINE_TEST,
   const fx = await getEngineFx();
   const p1 = proposerIndex(fx, fx.vals1, 0);
   const p2 = proposerIndex(fx, fx.vals1.advance(1), 0);
-  const byz = [0, 1, 2, 3].find((i) => i !== p1 && i !== p2)!;
+  // The offender must not be the proposer at the first height eligible to include the evidence.
+  const p3 = proposerIndex(fx, fx.vals1.advance(2), 0);
+  const byz = allBut(p1, p2, p3)[0]!;
+  const clock = new ManualClock(GENESIS_TIME_MS);
   const keys = fx.f.core.cons[byz]!;
   const address = validatorAddress(consKeyOf(keys));
   const vals2 = fx.vals1.advance(1);
-  // Height 2, not 1: block 1 carries the (old) genesis time, so evidence from it is already past evidenceMaxAgeMs.
-  const base = { type: VOTE_TYPE.PREVOTE, height: 2n, round: 0, timestampMs: BigInt(Date.now()), validatorAddress: address, validatorIndex: vals2.indexOf(address) };
+  // H2 is the first post-genesis voting time. H3 is the first block allowed to include the conflict.
+  const base = { type: VOTE_TYPE.PREVOTE, height: 2n, round: 0, timestampMs: BigInt(clock.now() + fx.config.commitMs), validatorAddress: address, validatorIndex: vals2.indexOf(address) };
   const [nilVote, blockVote] = await Promise.all([
     signedVote(fx, keys, { ...base, blockId: null }),
     signedVote(fx, keys, { ...base, blockId: filled(32, 0xd5) }),
   ]);
-  await withCluster({ run: allBut(byz) }, async (c) => {
-    await waitFor('every engine at height 2', () => c.running().every((n) => n.run.engine.state().height >= 2n), heightBudget(fx));
+  await withCluster({ run: allBut(byz), clock }, async (c) => {
+    const deadline = Date.now() + heightBudget(fx);
+    await commitWithThree(c, clock, 1n, deadline);
+    await waitFor('every engine at height 2', () => c.running().every((n) => n.run.engine.state().height >= 2n), deadline - Date.now());
     for (const n of c.running()) assert.equal(n.run.engine.state().height, 2n);
     c.nodes[byz]!.transport.broadcast({ t: 'VOTE', vote: nilVote });
     c.nodes[byz]!.transport.broadcast({ t: 'VOTE', vote: blockVote });
-    await waitFor('a block with the evidence on every node', () => c.running().every((n) => n.run.blocks.some((s) => s.block.evidence.length > 0)), 4 * heightBudget(fx));
-    sameChain(c, Math.min(...c.running().map((n) => n.run.blocks.length)));
+    const evidenceDeadline = Date.now() + 4 * heightBudget(fx);
+    await settle(); // Deliver both votes before allowing H2 to close.
+    await commitWithThree(c, clock, 2n, evidenceDeadline);
+    await commitWithThree(c, clock, 3n, evidenceDeadline);
     for (const n of c.running()) {
       assert.ok(n.run.evidence.length >= 1, `${n.id} emitted the evidence`);
-      const s = n.run.blocks.find((b) => b.block.evidence.length > 0)!;
-      assert.ok(s.block.header.height > 2n, 'the evidence goes into a later block');
+      assert.equal(n.run.blocks[1]!.block.evidence.length, 0);
+      const s = n.run.blocks[2]!;
+      assert.equal(s.block.evidence.length, 1, 'the next block contains the evidence exactly once');
       const ev = s.block.evidence[0]!;
       assert.equal(hex(ev.voteA.validatorAddress), hex(address));
       assert.equal(ev.voteA.height, 2n);
       assert.equal(ev.voteA.blockId, null, 'canonical order: the nil vote first');
+      assert.deepEqual(encodeVote(ev.voteA), encodeVote(nilVote));
+      assert.deepEqual(encodeVote(ev.voteB), encodeVote(blockVote));
       assert.equal(ev.timestampMs, n.run.blocks[1]!.block.header.timeMs, 'the time of the block at the evidence height');
       const kinds = s.events.filter((e) => e.data.address === hex(address)).map((e) => e.kind);
       assert.ok(kinds.includes('SLASHED') && kinds.includes('TOMBSTONED'), `slashed in block ${s.block.header.height}: ${kinds.join(',')}`);

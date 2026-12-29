@@ -819,7 +819,9 @@ test('R69: a precommit that arrives after the first +2/3 but within commitMs is 
   const slow = allBut(proposerIndex(x, x.vals1, 0))[0]!;
   const slowIndex = x.vals1.indexOf(validatorAddress(consKeyOf(x.f.core.cons[slow]!)));
   const net = new InMemoryNetwork();
-  const ms = await Promise.all([0, 1, 2, 3].map((i) => fourMember(x, net, `v${i}`, x.f.core.cons[i]!)));
+  // Keep initial proposal setup within the height budget. The late vote still faces the real commitMs deadline.
+  const config = { ...x.t.config, proposeMs: heightBudget(x.t) };
+  const ms = await Promise.all([0, 1, 2, 3].map((i) => fourMember(x, net, `v${i}`, x.f.core.cons[i]!, { config })));
   const source = ms[slow]!;
   const isLateVote = (m: P2PMessage) => m.t === 'VOTE' && m.vote.validatorIndex === slowIndex &&
     m.vote.type === VOTE_TYPE.PRECOMMIT && m.vote.height === 1n && m.vote.round === 0;
@@ -828,6 +830,7 @@ test('R69: a precommit that arrives after the first +2/3 but within commitMs is 
   const held = new Map<string, P2PMessage>();
   const decidedAt = new Map<string, number>();
   const receivedAt = new Map<string, number>();
+  const delivered = new Map<string, Uint8Array>();
   net.setFilter((from, to, msg) => {
     if (!isLateVote(msg)) return 'deliver';
     if (from !== source.id) return 'drop';
@@ -844,7 +847,10 @@ test('R69: a precommit that arrives after the first +2/3 but within commitMs is 
       if (vote) source.transport.send(m.id, vote);
     });
     m.transport.onMessage((_peer, msg) => {
-      if (isLateVote(msg) && !receivedAt.has(m.id)) receivedAt.set(m.id, performance.now());
+      if (msg.t === 'VOTE' && isLateVote(msg) && !receivedAt.has(m.id)) {
+        receivedAt.set(m.id, performance.now());
+        delivered.set(m.id, Uint8Array.from(msg.vote.signature));
+      }
     });
   }
   try {
@@ -866,6 +872,7 @@ test('R69: a precommit that arrives after the first +2/3 but within commitMs is 
       assert.ok(decided !== undefined && received !== undefined, `${m.id} decided and received the signed vote`);
       assert.ok(received > decided && received - decided < x.t.config.commitMs, `${m.id} received the late precommit inside the collection window`);
       assert.equal(s.commit.signatures[slowIndex]!.flag, BLOCK_ID_FLAG.COMMIT);
+      assert.deepEqual(s.commit.signatures[slowIndex]!.signature, delivered.get(m.id), `${m.id} stored the actual delayed signature`);
     }
     for (const m of ms) assert.deepEqual(m.halts, []);
   } finally {
