@@ -22,7 +22,7 @@ Once the approved network data is published, anyone can follow the [observer gui
 ## Submit a public proposal
 
 1. Sign in to GitHub and [open the form](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml). Put your role and public project handle in the title.
-2. Choose the role you can cover. Explain who else shares control or could be affected by the same outage. Mark unknowns. Give your availability in UTC, including limits.
+2. Choose a role. List shared control, recovery, hosting, network and power risks. Mark unknowns. State expected machine uptime and the UTC windows when a person can attend a reset or recovery drill in separate fields. You can apply before renting a machine or creating keys.
 3. Read the conditions, review the entire issue for private details and submit. Follow the issue for questions. To update or withdraw, comment on the same issue.
 
 **Everything in an issue is public.** Use a project handle. Leave out personal names and contact details, credentials, keys, wallet or server addresses, registration files, logs and attachments. For a sensitive concern, follow [SECURITY.md](../SECURITY.md). The [private reporting drill](testnet-status.md#release-exception) passed. Do not post sensitive details if private submission fails.
@@ -37,7 +37,12 @@ This fictional example shows the level of detail needed.
 | Role | Evidence reviewer |
 | Public profile or handle | Example Lab |
 | Shared control and outage dependencies | We have no signing role. We share an employer with one observer applicant and would recuse ourselves from that team's review. Other dependencies are unknown. |
-| Capacity and UTC availability | We can compare receipt proofs with both archives on Saturdays, 08:00–12:00 UTC. We can attend one reset rehearsal. We cannot cover weekdays. |
+| Resources and expected uptime | No server. We can compare receipt proofs with both archives during the study. |
+| Staffed reset and recovery windows (UTC) | Saturdays 08:00–12:00 UTC. We can cover one staffed reset and the recovery check. Weekdays are unavailable. |
+
+### Example validator application
+
+A fictional team might offer a continuously monitored test VM for 30 days while a person can only attend on Tuesdays 17:00–19:00 UTC. The team controls signing and recovery. Its hosting provider also supplies its backup network. The power dependency is unknown. The coordinator would request the missing information before scheduling a drill. Existing applicants can update their original issue. No second application is needed.
 
 ## What happens after applying
 
@@ -49,7 +54,7 @@ This fictional example shows the level of detail needed.
 
 ### What a reviewer records
 
-For each proposal, link the public profile, role, review date, independent reviewer and decision. Record a reason for any deferral and the next evidence needed. Keep private contact information and infrastructure details out of the public issue.
+For each proposal, link the public profile, role, review date, independent reviewer and decision. Use the [review worksheet](testnet-review.md) to separate the public summary from private verification. A different account managed by the same group cannot review that group. Record a reason for any deferral and the next evidence needed. Keep private contact information and infrastructure details out of the public issue.
 
 Before assigning votes, compare the **combined voting power** of all keys that share a dependency. Two teams with separate names can still share a recovery administrator or a hosting provider. Check each overlapping dependency separately. For example, with 64 equal votes, two groups of 12 and 10 keys sharing one provider would both be lost in a single outage. That leaves only 42 votes when 43 are required. Defer the allocation until the dependency or weight distribution changes.
 

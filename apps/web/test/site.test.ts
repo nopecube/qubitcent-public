@@ -191,6 +191,11 @@ test('operator links and preparation status match the public form and the offlin
   assert.ok(page.includes('href="' + base + '/issues/new?template=testnet-operator.yml"'));
   assert.ok(form.includes(base + '/security/advisories/new'));
   assert.match(form, /This issue is public/);
+  const guide = await load('../../../docs/testnet-join.md');
+  for (const label of ['Resources and expected uptime', 'Staffed reset and recovery windows (UTC)']) {
+    const field = form.split('  - type: textarea').find(part => part.includes('label: ' + label));
+    assert.ok(field?.includes('required: true') && guide.includes('| ' + label + ' |'));
+  }
   assert.doesNotMatch(form, /type: upload/);
   for (const name of ['testnet-operators', 'testnet-window']) {
     assert.ok(page.includes('href="' + base + '/blob/main/docs/' + name + '.md"'));
@@ -226,6 +231,8 @@ test('participation is available in every language before there is a network to 
   const { testnet } = await import('../testnet.ts');
   const original = (await import('../src/testnet/en.ts')).default;
   const template = await load('../testnet/index.html');
+  const status = JSON.parse(await load('../public/testnet-status.json'));
+  const { sitemap } = await import('../discovery.ts');
   const docs = await load('../../../docs/testnet-join.md');
   const form = await load('../../../.github/ISSUE_TEMPLATE/testnet-operator.yml');
   assert.match(docs, /^### Example application$/m);
@@ -239,6 +246,10 @@ test('participation is available in every language before there is a network to 
     const page = await testnet(template, code);
     for (const value of Object.values(copy)) assert.ok(value.trim() && !/[<>]/.test(value), code);
     assert.ok(page.includes(copy.open) && page.includes(copy.closed), code);
+    assert.ok(page.includes('<dt>' + copy.pendingValidators + '</dt><dd dir="ltr">' + status.pendingValidatorApplications + '</dd>'), code);
+    assert.ok(page.includes('<dt>' + copy.operators + '</dt><dd dir="ltr">' + status.independentOperators + '</dd>'), code);
+    assert.ok(page.includes('datetime="' + status.reviewed + '"'), code);
+    assert.ok(sitemap.includes('testnet/</loc><lastmod>' + status.reviewed + '</lastmod>'), code);
     assert.equal((page.match(/href="#apply"/g) ?? []).length, 3);
     assert.ok(page.includes('docs/testnet-join.md#example-application'));
     assert.equal(page.split('href="/wallet.html?lang=' + code + '"').length - 1, 2);
@@ -270,6 +281,7 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
   const { preparation } = await import('../testnet.ts');
   const status = preparation(await load('../public/testnet-status.json'));
   const report = await load('../../../docs/testnet-status.md');
+  assert.ok(report.includes('| Validator | ' + status.pendingValidatorApplications + ' |'));
   assert.ok(report.includes(status.independentOperators + ' independent operators'));
   assert.ok(report.includes(status.approvedValidatorKeys + ' approved validator keys'));
   assert.ok(report.includes(status.verifiedHttpsSources + ' of 2 verified'));
@@ -277,6 +289,8 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
     { applications: 'closed' }, { publicConnections: 'open' }, { endpoints: ['https://example.org'] },
     { realValue: true }, { verifiedPublicDays: 1 }, { openingDecision: 'approved' }, { publicChainId: 'candidate' },
     { approvedValidatorKeys: 65 }, { verifiedHttpsSources: 3 }, { approvedValidatorKeys: '1' },
+    { pendingValidatorApplications: -1 }, { pendingValidatorApplications: '1' },
+    { pendingValidatorApplications: 0.5 }, { pendingValidatorApplications: undefined },
     { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: false },
     { confidentialReportingVerified: 'true' }, { confidentialReportingVerified: undefined },
     { reportingDrillDate: undefined }, { reportingDrillDate: '2026-12-15' }, { reviewed: '2026-12-13' },

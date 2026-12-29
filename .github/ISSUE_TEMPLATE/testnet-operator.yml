@@ -34,16 +34,24 @@ body:
     id: independence
     attributes:
       label: Shared control and outage dependencies
-      description: Summarize shared management, recovery teams, hosting and network dependencies. Reviewers should declare affiliations or conflicts. Mark unknowns explicitly.
+      description: Who controls signing, recovery and administration? Which hosting, network or power dependencies might be shared? Use general categories. Mark unknowns explicitly. Reviewers should declare affiliations and conflicts.
       placeholder: Our own admins manage recovery. We share a hosting provider with another applicant. Power dependencies are unknown.
     validations:
       required: true
   - type: textarea
     id: capacity
     attributes:
-      label: Capacity and availability in UTC
-      description: Describe your resources or review skills, availability for a staffed rehearsal, coverage during 30 days and any limits. Part-time reviewers are welcome.
-      placeholder: I can compare receipts with archived blocks on Saturdays from 08:00 to 12:00 UTC. I cannot cover weekdays.
+      label: Resources and expected uptime
+      description: Describe your skills or available equipment, expected service uptime over 30 days and any limits. Reviewers can write "no server". No rental, installation or key generation is needed.
+      placeholder: We could monitor a test VM continuously for 30 days. We have no backup host.
+    validations:
+      required: true
+  - type: textarea
+    id: staffed-utc
+    attributes:
+      label: Staffed reset and recovery windows (UTC)
+      description: When can a person join a supervised reset and recovery drill? Give days and UTC times separately from machine uptime. Part-time reviewers are welcome. Write "unknown" if scheduling is pending.
+      placeholder: We can attend Tuesdays 17:00–19:00 UTC and Saturdays 08:00–10:00 UTC. Overnight support is unavailable.
     validations:
       required: true
   - type: checkboxes

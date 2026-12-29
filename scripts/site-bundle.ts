@@ -62,41 +62,77 @@ function encode(type: string, bytes: Uint8Array): AssetRecord {
   return [type, hash, Buffer.from(bytes).toString('base64')];
 }
 
-type SharedScripts = [body: string, copies: [path: string, trailer: string][]][];
+type LegacyScripts = [body: string, copies: [path: string, trailer: string][]][];
+type SharedScripts = { blocks: string[]; copies: [path: string, ids: number[], trailer: string][] };
 const SHARED = '\nconst sharedScripts = ';
 
-// A change to import hashes can leave several large, archived scripts identical
-// after the first few imports. Store their matching DEFLATE blocks just once.
-function shareScripts(files: Record<string, AssetRecord>, scripts: Map<string, Buffer>): SharedScripts {
-  // The 10-byte gzip header, stored block, and sync flush end on a base64
-  // boundary with a 514-byte prefix. Never share a partial base64 quantum.
-  const split = 514;
-  const groups = new Map<string, string[]>();
+// Content-defined boundaries resynchronize after an edit anywhere in a script.
+// Gear's left shift forgets bytes older than 32 positions. Use a fixed table
+// and the top 12 bits to find a boundary about every 4 KiB after the minimum.
+function commonRanges(scripts: Map<string, Buffer>) {
+  const gear = Array.from({ length: 256 }, (_, i) => createHash('sha256').update(Uint8Array.of(i)).digest().readInt32LE());
+  const ranges = new Map<string, { start: number; end: number; key: string }[]>();
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
   for (const [path, raw] of scripts) {
-    const key = sha256(raw.subarray(split));
-    const paths = groups.get(key) ?? [];
-    paths.push(path);
-    groups.set(key, paths);
-  }
-  const shared: SharedScripts = [];
-  for (const paths of groups.values()) {
-    if (paths.length < 2) continue;
-    const body = deflateRawSync(scripts.get(paths[0])!.subarray(split), { level: 9 });
-    const aligned = body.length - body.length % 3;
-    const middle = body.subarray(0, aligned).toString('base64');
-    const copies: [string, string][] = [];
-    for (const path of paths) {
-      const raw = scripts.get(path)!;
-      const gzip = Buffer.from(files[path][2], 'base64');
-      const first = deflateRawSync(raw.subarray(0, split), { level: 0, finishFlush: constants.Z_SYNC_FLUSH });
-      const prefix = Buffer.concat([gzip.subarray(0, 10), first]).toString('base64');
-      // The original gzip member's CRC and size still describe the same script.
-      const trailer = Buffer.concat([body.subarray(aligned), gzip.subarray(-8)]).toString('base64');
-      assert.deepEqual(gunzipSync(Buffer.from(prefix + middle + trailer, 'base64')), raw);
-      files[path][2] = prefix;
-      copies.push([path, trailer]);
+    const chunks = [];
+    let rolling = 0, start = 0;
+    for (let end = 1; end <= raw.length; end++) {
+      rolling = (rolling << 1) + gear[raw[end - 1]];
+      if (end !== raw.length && (end - start < 512 || rolling >>> 20 !== 0)) continue;
+      const key = sha256(raw.subarray(start, end));
+      if (seen.has(key)) repeated.add(key);
+      seen.add(key);
+      chunks.push({ start, end, key });
+      start = end;
     }
-    shared.push([middle, copies]);
+    ranges.set(path, chunks);
+  }
+  return { ranges, repeated };
+}
+
+// Z_SYNC_FLUSH ends a nonfinal DEFLATE block on a byte boundary. Empty
+// stored blocks align the next base64 string without changing decoded bytes.
+const EMPTY = Buffer.from([0, 0, 0, 255, 255]);
+function alignedBlock(bytes: Buffer): string {
+  const body = deflateRawSync(bytes, { level: 9, finishFlush: constants.Z_SYNC_FLUSH });
+  return Buffer.concat([body, ...Array<Buffer>(body.length % 3).fill(EMPTY)]).toString('base64');
+}
+
+function shareScripts(files: Record<string, AssetRecord>, scripts: Map<string, Buffer>): SharedScripts {
+  const shared: SharedScripts = { blocks: [], copies: [] };
+  const ids = new Map<string, number>();
+  const { ranges, repeated } = commonRanges(scripts);
+  for (const [path, raw] of scripts) {
+    const parts: number[] = [];
+    let offset = 0;
+    const append = (end: number) => {
+      if (end === offset) return;
+      const bytes = raw.subarray(offset, end);
+      const key = sha256(bytes);
+      if (!ids.has(key)) {
+        ids.set(key, shared.blocks.length);
+        shared.blocks.push(alignedBlock(bytes));
+      }
+      parts.push(ids.get(key)!);
+      offset = end;
+    };
+    // Compress adjacent unique bytes together to preserve the local dictionary.
+    for (const { start, end, key } of ranges.get(path)!) {
+      if (!repeated.has(key)) continue;
+      append(start);
+      append(end);
+    }
+    if (!parts.length) continue;
+    append(raw.length);
+    const gzip = Buffer.from(files[path][2], 'base64');
+    const prefix = Buffer.concat([gzip.subarray(0, 10), EMPTY]).toString('base64');
+    // An empty final block closes the stream before the original CRC and size.
+    const trailer = Buffer.concat([Buffer.from([3, 0]), gzip.subarray(-8)]).toString('base64');
+    const data = prefix + parts.map(i => shared.blocks[i]).join('') + trailer;
+    assert.deepEqual(gunzipSync(Buffer.from(data, 'base64')), raw);
+    files[path][2] = prefix;
+    shared.copies.push([path, parts, trailer]);
   }
   return shared;
 }
@@ -109,9 +145,13 @@ export function assetsOf(worker: string): Record<string, AssetRecord> {
   const [table, extra] = worker.slice(at + marker.length).split(SHARED);
   const files = JSON.parse(table.trim().replace(/;$/, '')) as Record<string, AssetRecord>;
   if (extra !== undefined) {
-    const shared = JSON.parse(extra.split(';\n', 1)[0]) as SharedScripts;
-    for (const [body, copies] of shared) {
-      for (const [path, trailer] of copies) files[path][2] += body + trailer;
+    const shared = JSON.parse(extra.split(';\n', 1)[0]) as SharedScripts | LegacyScripts;
+    if (Array.isArray(shared)) {
+      for (const [body, copies] of shared) {
+        for (const [path, trailer] of copies) files[path][2] += body + trailer;
+      }
+    } else {
+      for (const [path, ids, trailer] of shared.copies) files[path][2] += ids.map(i => shared.blocks[i]).join('') + trailer;
     }
   }
   return files;
@@ -162,8 +202,10 @@ export function bundleSite(o: { dist: string; handler: string; commit: string; k
   const scripts = new Map<string, Buffer>();
   if (o.keep !== undefined) {
     // Retain the original bytes. Older bundles only need one compressed form.
-    for (const [path, record] of Object.entries(assetsOf(o.keep))) {
+    const previous = assetsOf(o.keep);
+    for (const path of Object.keys(previous).sort()) {
       if (!retain(path)) continue;
+      const record = previous[path];
       const data = Buffer.from(record[2], 'base64');
       const content = record.length === 4 ? gunzipSync(data) : data;
       assert.equal(sha256(content), record[1], 'previous distribution hash mismatch for ' + path);
@@ -173,7 +215,7 @@ export function bundleSite(o: { dist: string; handler: string; commit: string; k
       }
       files[path] = record.length === 4 ? [record[0], record[1], record[2], null] : record;
       if (o.gzipBudget !== undefined && path.endsWith('.js') && record.length === 4 &&
-        data.length >= 32 * 1024 && data[3] === 0 && content.length >= 64 * 1024) {
+        content.length >= 6 * 1024 && data[3] === 0) {
         scripts.set(path, content);
       }
     }
@@ -181,8 +223,8 @@ export function bundleSite(o: { dist: string; handler: string; commit: string; k
   const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
   const shared = shareScripts(sorted, scripts);
   // Reassemble once at module initialization. Serving a request is unchanged.
-  const restore = shared.length ? SHARED + JSON.stringify(shared) + ';\n' +
-    'for (const [body, copies] of sharedScripts) for (const [path, trailer] of copies) assets[path][2] += body + trailer;\n' : '\n';
+  const restore = shared.copies.length ? SHARED + JSON.stringify(shared) + ';\n' +
+    "for (const [path, ids, tail] of sharedScripts.copies) assets[path][2] += ids.map(i => sharedScripts.blocks[i]).join('') + tail;\n" : '\n';
   const render = () => `// Qubitcent public distribution ${o.commit}\n${o.handler}\nconst policy = ${JSON.stringify(policy, null, 2)};\nconst assets = ${JSON.stringify(sorted)};${restore}`;
   let worker = render();
   if (o.gzipBudget !== undefined) {

@@ -1,8 +1,18 @@
 # Public testnet readiness
 
-**14 December 2026 (Istanbul) · Applications open · Public connections closed · 0 of 30 UTC days verified.** There is no public chain ID, launch date, faucet, trusted endpoint or live balance. Test units have no value. There is no sale, deposit address or conversion to production funds.
+**29 December 2026 (UTC) · Applications open · Public connections closed · 0 of 30 UTC days verified.** There is no public chain ID, launch date, faucet, trusted endpoint or live balance. Test units have no value. There is no sale, deposit address or conversion to production funds.
 
 [Choose a role](testnet-join.md) · [Apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) · [Testnet page](https://qubitcent.org/testnet/)
+
+## Applications under review
+
+| Role | Pending applications | Next step |
+| --- | ---: | --- |
+| Validator | 1 | [Application #15](https://github.com/nopecube/qubitcent-public/issues/15) is awaiting staffed UTC windows and clarification of shared dependencies. |
+| Read-only observer | 0 | Two unrelated teams must demonstrate read-only HTTPS service and compare the same receipts. |
+| Evidence reviewer | 0 | An unaffiliated reviewer can start without a server by checking declarations and conflicts. |
+
+This dated count covers public GitHub proposals awaiting review. It grants no voting power. The [review worksheet](testnet-review.md) describes what to confirm before anyone sets up a signer. Applications remain open for all three roles.
 
 ## Research release
 
@@ -33,6 +43,8 @@ The next step is to [apply for an operator or reviewer role](testnet-join.md). A
 | 7 | Reviewers publish a decision | Reconcile all accepted payments with signed execution, report incidents, dissent and remaining issues. Repeat affected trials. Mainnet requires a separate [decision](launch.md#4-make-a-separate-decision-on-real-value). |
 
 ## Local rehearsal results
+
+The [29 December performance report](https://qubitcent.org/network-performance/) covers a private 24-hour trial with two computers under one operator. All 64 validators agreed on the original block after three interruptions. Each host recorded six UTC minutes without load transfers. This does not demonstrate the required 1,440 consecutive minutes at a pre-agreed peak. The private trial contributes zero public days.
 
 On 14 December 2026 (Istanbul), the [research source](https://github.com/nopecube/qubitcent-public/commit/81cc3b991e471b4e52f8770f0704188f769b5e56) passed a single-host rehearsal with 64 temporary registrations and 32 signed synthetic transfers. Two local archives processed the same signed blocks. The export required a signed successor. A single archive could not close a day. One simulated day reconciled locally. No public day was counted.
 

@@ -15,6 +15,7 @@ export async function testnet(template: string, lang: Locale) {
     walletUrl: '/wallet.html?lang=' + lang,
     ...site, ...copy, homeLabel: copy.home, home: homePath(lang), code: lang.slice(0, 2).toUpperCase(),
     date: status.reviewed, evidence: status.evidence, count: String(status.independentOperators),
+    pending: String(status.pendingValidatorApplications),
     observers: String(status.verifiedHttpsSources), verified: String(status.verifiedPublicDays), repo, form,
   };
   const links = locales.map(key => '<a lang="' + key + '" hreflang="' + key + '" href="' + homePath(key) + 'testnet/"' +

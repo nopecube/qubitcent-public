@@ -194,6 +194,47 @@ test('site bundle: retained scripts with different imports share storage across 
   }
 });
 
+test('site bundle: reads legacy shared script tables without executing the previous worker', () => {
+  const path = '/assets/archived.js';
+  const gzip = gzipSync(SCRIPT).toString('base64');
+  const hash = createHash('sha256').update(SCRIPT).digest('hex');
+  const old = { [path]: ['text/javascript', hash, gzip.slice(0, 8), null] };
+  const shared = [[gzip.slice(8, -12), [[path, gzip.slice(-12)]]]];
+  const keep = '\nconst assets = ' + JSON.stringify(old) + ';\nconst sharedScripts = ' + JSON.stringify(shared) +
+    ';\nthrow new Error("untrusted archived code");\n';
+  const next = bundleSite({ dist, handler: HANDLER, commit: 'next', keep, now: NOW, gzipBudget: 100_000 });
+  assert.equal(next.manifest[path], hash);
+  assert.equal(gunzipSync(Buffer.from(assetsOf(next.worker)[path][2], 'base64')).toString(), SCRIPT);
+});
+
+test('site bundle: shifted imports, internal edits and different endings retain exact archived bytes', async () => {
+  const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+  const section = (name: string) => Array.from({ length: 1300 }, (_, i) => '//' + hash(name + i) + '\n').join('');
+  const [a, b] = [section('a'), section('b')];
+  const sources = ['x', 'longer', 'another-build'].map(id => [
+    '/assets/old-' + id + '.js', 'import "./' + id + '.js";\n' + a + '//' + id + '\n' + b + '//' + id,
+  ]);
+  const records = Object.fromEntries(sources.map(([path, text]) =>
+    [path, ['text/javascript', hash(text), gzipSync(text).toString('base64'), null]]));
+  const input = { dist, handler: HANDLER, commit: 'next', keep: '\nconst assets = ' + JSON.stringify(records) + ';', now: NOW };
+  const original = bundleSite(input);
+  const gzipBudget = Math.floor(gzipSync(original.worker).length * 0.6);
+  const next = bundleSite({ ...input, gzipBudget });
+  assert.ok(gzipSync(next.worker).length <= gzipBudget);
+  assert.deepEqual(next.manifest, original.manifest);
+  assert.equal(bundleSite({ ...input, gzipBudget, keep: next.worker }).worker, next.worker);
+  const instance = await load(next.worker);
+  const parsed = assetsOf(next.worker);
+  for (const [path, text] of sources) {
+    const request = new Request('https://qubitcent.org' + path, { headers: { 'Accept-Encoding': 'gzip' } });
+    const response = await instance.fetch(request);
+    const gzip = Buffer.from(await response.arrayBuffer());
+    assert.equal(response.headers.get('content-encoding'), 'gzip');
+    assert.equal(gzip.toString('base64'), parsed[path][2]);
+    assert.equal(gunzipSync(gzip).toString(), text);
+  }
+});
+
 test('site bundle: the response policy must be complete', () => {
   assert.throws(() => parsePolicy(HEADERS.replace(/  Strict-Transport-Security[^\n]*\n/, '')), /unexpected response policy/);
   assert.throws(() => parsePolicy(HEADERS.replace('/*', '/wallet.html')), /single \/\* rule/);

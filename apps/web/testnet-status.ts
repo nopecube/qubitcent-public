@@ -6,7 +6,7 @@ export const repo = 'https://github.com/nopecube/qubitcent-public';
 export function preparation(source: string) {
   const record = JSON.parse(source);
   const { reviewed, independentOperators, verifiedHttpsSources, approvedValidatorKeys } = record;
-  const counts = [independentOperators, verifiedHttpsSources, approvedValidatorKeys];
+  const counts = [independentOperators, verifiedHttpsSources, approvedValidatorKeys, record.pendingValidatorApplications];
   if (typeof reviewed !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(reviewed) || new Date(reviewed).toISOString().slice(0, 10) !== reviewed ||
     counts.some(n => !Number.isSafeInteger(n) || n < 0) ||
     approvedValidatorKeys > 64 || verifiedHttpsSources > 2 ||
