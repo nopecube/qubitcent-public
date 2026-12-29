@@ -714,14 +714,43 @@ test('R71 over TCP: a validator whose transport heard round 0 before its engine 
     all.push(...running);
     const lateM = await validator(late, tl);
     all.push(lateM);
-    for (const m of running) await startMember(m);
-    await waitFor('both prevote the proposal', () => running.every((m) => m.engine.state().votes.prevote.split('').filter((c) => c === 'x').length === 2), heightBudget(x.t));
-    // As in a restart (node.ts dials before the engine subscribes): the late transport has the frames, no engine took them.
-    const heard = (t: 'PROPOSAL' | 'VOTE'): number => tl.stats().byType[t]?.in ?? 0;
-    await waitFor('the late transport heard the proposal and both prevotes', () => heard('PROPOSAL') >= 1 && heard('VOTE') >= 2, 5000);
-    await startMember(lateM); // its STATUS makes the others send the same frames again
+    // Capture delivered frames, not packet counters. Two copies from one
+    // signer must not stand in for the two different H1/R0 prevotes.
+    const proposals: string[] = [];
+    const voters = new Map<number, string>();
+    tl.onMessage((_peer, msg) => {
+      if (msg.t === 'PROPOSAL' && msg.proposal.height === 1n && msg.proposal.round === 0) {
+        proposals.push(hex(msg.proposal.blockId));
+      }
+      if (msg.t === 'VOTE' && msg.vote.type === VOTE_TYPE.PREVOTE && msg.vote.height === 1n &&
+          msg.vote.round === 0 && msg.vote.blockId !== null) {
+        voters.set(msg.vote.validatorIndex, hex(msg.vote.blockId));
+      }
+    });
+    // The follower's proposal timer must not race the initial signature.
+    // Both starts and both prevotes share one original height budget.
+    const deadline = Date.now() + heightBudget(x.t);
+    await startMember(running[0]!);
+    await waitFor('the signed proposal and first prevote on the wire', () =>
+      running[0]!.engine.state().votes.prevote.includes('x') && proposals.length > 0 && voters.size === 1,
+    deadline - Date.now());
+    await startMember(running[1]!);
+    await waitFor('both prevote the proposal', () => running.every((m) => {
+      const state = m.engine.state();
+      return state.height === 1n && state.round === 0 && state.lockedRound === -1 &&
+        state.votes.prevote.split('').filter((c) => c === 'x').length === 2;
+    }), deadline - Date.now());
+    await waitFor('the late transport heard both original voters', () => voters.size === 2, 5000);
+    const proposal = proposals[0]!;
+    const originalVotes = new Map(voters);
+    assert.deepEqual([...originalVotes.values()], [proposal, proposal]);
+    proposals.length = 0;
+    voters.clear();
+    await startMember(lateM); // STATUS requests frames its transport saw before the engine subscribed.
     await waitFor('block 1 on the three', () => all.every((m) => m.blocks.length >= 1), 2 * heightBudget(x.t));
-    assert.ok(heard('PROPOSAL') >= 2, 'the proposal came a second time');
+    assert.ok(proposals.includes(proposal), 'the late engine received the original proposal again');
+    for (const [index, id] of originalVotes) assert.equal(voters.get(index), id, 'resent vote from signer ' + index);
+    assert.equal(idOf(lateM.blocks[0]!), proposal);
     for (const m of all) assert.equal(idOf(m.blocks[0]!), idOf(running[0]!.blocks[0]!));
     assert.equal(lateM.blocks[0]!.commit.round, 0, 'decided in round 0: the resent frames reached the late engine');
     for (const m of all) assert.deepEqual(m.halts, []);

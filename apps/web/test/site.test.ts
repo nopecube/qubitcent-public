@@ -297,6 +297,34 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
   ]) assert.throws(() => preparation(JSON.stringify({ ...status, ...patch })));
 });
 
+test('the public status file rejects extra fields and conflicting values before it can ship', async () => {
+  const { preparation } = await import('../testnet.ts');
+  const source = await load('../public/testnet-status.json');
+  const status = preparation(source);
+  assert.deepEqual(preparation(JSON.stringify(status)), status);
+  assert.deepEqual(preparation(source.replace(/\r?\n/g, '\r\n')), status);
+  for (const extra of ['localCheckpoint', 'operatorContact', 'rpcUrl', '__proto__']) {
+    assert.throws(() => preparation(JSON.stringify({ ...status, [extra]: 'unreviewed' })));
+  }
+  for (const conflict of ['"realValue":true', '"endpoints":["unreviewed"]', '"publicConnections":"open"']) {
+    assert.throws(() => preparation('{' + conflict + ',' + source.slice(1)));
+  }
+});
+
+test('every local setup link explains how to open the wallet on the local origin', async () => {
+  const { overview } = await import('../discovery.ts');
+  const template = await load('../index.html');
+  for (const lang of Object.keys(languages)) {
+    assert.ok(isLocale(lang));
+    const page = await overview(template, lang);
+    const setup = page.split('id="setup">')[1].split('</section>')[0];
+    assert.ok(setup.includes('href="https://github.com/nopecube/qubitcent-public#run-it-locally"'), lang);
+    assert.match(setup, /data-t="setupGuide">[^<]+<\/a>/);
+    assert.doesNotMatch(setup, /undefined|href="\/wallet|127\.0\.0\.1|GET \/trust-root/);
+    assert.ok(setup.includes('<code>npm run web:dev</code>'), lang);
+  }
+});
+
 test('public feedback uses the same published topic across the website, issue chooser and guides', async () => {
   const topic = 'https://bitcointalk.org/index.php?topic=5602770.0';
   const files = ['README.md', 'CONTRIBUTING.md', 'docs/testnet-join.md', 'docs/i18n/README.md',
@@ -313,4 +341,21 @@ test('public feedback uses the same published topic across the website, issue ch
   }
   const application = await load('../../../.github/ISSUE_TEMPLATE/testnet-operator.yml');
   assert.ok(!application.includes(topic));
+});
+
+test('the private trial reports activity gaps separately from duration and wallet checks', async () => {
+  const report = await load('../public/network-performance/index.html');
+  const evidence = JSON.parse(await load('../../../docs/network-performance.json'));
+  const trial = evidence.long.find((r: { run: number }) => r.run === 43);
+  const { mac, windows, verifiedPublicDays } = trial.loadMinutesUTC;
+  assert.equal(verifiedPublicDays, 0);
+  assert.equal(mac.empty, 6);
+  assert.equal(windows.empty, 6);
+  assert.match(report, /six UTC minutes without a load transfer/);
+  assert.ok(report.includes(mac.longestActiveSequence + ' on macOS and ' + windows.longestActiveSequence + ' on Windows'));
+  assert.match(report, /1,440 consecutive minutes/);
+  assert.ok(report.includes(trial.receipts.toLocaleString('en-US')));
+  assert.match(report, /id="checkpoint"/);
+  assert.match(report, /testnet-status.md#local-rehearsal-results/);
+  assert.match(await load('../../../docs/testnet-status.md'), /## Local rehearsal results/);
 });

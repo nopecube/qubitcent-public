@@ -44,6 +44,14 @@ The next step is to [apply for an operator or reviewer role](testnet-join.md). A
 
 ## Local rehearsal results
 
+### What the wallet checked after a restart
+
+On 29 December, a separate local exercise used four validators and two read-only observers on one computer. The verifier checked 132 consecutive signed headers, including the old and new checkpoints. Each carried all four signatures. Three equal votes were required. The wallet verified the new checkpoint after an application restart. The test did not include a computer reboot.
+
+In a separate offline reset, a second test chain rejected the previous chain’s transaction, checkpoint and receipt. Each original receipt still verified against its own history. These checks used one operator and synthetic data. Independent teams must still rehearse reset and recovery together. No local checkpoint is a public trust source.
+
+### Load and reconnection
+
 The [29 December performance report](https://qubitcent.org/network-performance/) covers a private 24-hour trial with two computers under one operator. All 64 validators agreed on the original block after three interruptions. Each host recorded six UTC minutes without load transfers. This does not demonstrate the required 1,440 consecutive minutes at a pre-agreed peak. The private trial contributes zero public days.
 
 On 14 December 2026 (Istanbul), the [research source](https://github.com/nopecube/qubitcent-public/commit/81cc3b991e471b4e52f8770f0704188f769b5e56) passed a single-host rehearsal with 64 temporary registrations and 32 signed synthetic transfers. Two local archives processed the same signed blocks. The export required a signed successor. A single archive could not close a day. One simulated day reconciled locally. No public day was counted.

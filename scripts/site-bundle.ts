@@ -88,7 +88,22 @@ function commonRanges(scripts: Map<string, Buffer>) {
     }
     ranges.set(path, chunks);
   }
-  return { ranges, repeated };
+  // Adjacent common ranges may share one dictionary when they always occur
+  // together. Split at every file edge or change of neighbour in any version.
+  // Only merge A and B when all copies of A precede B and all B follow A.
+  const next = new Map<string, string>();
+  const prev = new Map<string, string>();
+  function remember(map: Map<string, string>, key: string, neighbor: string) {
+    map.set(key, map.has(key) && map.get(key) !== neighbor ? '' : neighbor);
+  }
+  for (const chunks of ranges.values()) {
+    for (const [i, { key }] of chunks.entries()) {
+      if (!repeated.has(key)) continue;
+      remember(prev, key, chunks[i - 1]?.key ?? '');
+      remember(next, key, chunks[i + 1]?.key ?? '');
+    }
+  }
+  return { ranges, repeated, next, prev };
 }
 
 // Z_SYNC_FLUSH ends a nonfinal DEFLATE block on a byte boundary. Empty
@@ -102,7 +117,7 @@ function alignedBlock(bytes: Buffer): string {
 function shareScripts(files: Record<string, AssetRecord>, scripts: Map<string, Buffer>): SharedScripts {
   const shared: SharedScripts = { blocks: [], copies: [] };
   const ids = new Map<string, number>();
-  const { ranges, repeated } = commonRanges(scripts);
+  const { ranges, repeated, next, prev } = commonRanges(scripts);
   for (const [path, raw] of scripts) {
     const parts: number[] = [];
     let offset = 0;
@@ -120,8 +135,10 @@ function shareScripts(files: Record<string, AssetRecord>, scripts: Map<string, B
     // Compress adjacent unique bytes together to preserve the local dictionary.
     for (const { start, end, key } of ranges.get(path)!) {
       if (!repeated.has(key)) continue;
-      append(start);
-      append(end);
+      const before = prev.get(key);
+      const after = next.get(key);
+      if (!before || next.get(before) !== key) append(start);
+      if (!after || prev.get(after) !== key) append(end);
     }
     if (!parts.length) continue;
     append(raw.length);
@@ -214,13 +231,20 @@ export function bundleSite(o: { dist: string; handler: string; commit: string; k
         continue;
       }
       files[path] = record.length === 4 ? [record[0], record[1], record[2], null] : record;
-      if (o.gzipBudget !== undefined && path.endsWith('.js') && record.length === 4 &&
-        content.length >= 6 * 1024 && data[3] === 0) {
-        scripts.set(path, content);
-      }
     }
   }
   const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
+  // Include current and archived modules in the same deterministic order.
+  // Keep Brotli for current browsers and leave non-asset responses untouched.
+  if (o.keep !== undefined && o.gzipBudget !== undefined) {
+    for (const [path, record] of Object.entries(sorted)) {
+      if (!/^\/assets\/[\w.-]+\.(js|css)$/.test(path) || record.length !== 4) continue;
+      const data = Buffer.from(record[2], 'base64');
+      if (data[3] !== 0) continue;
+      const content = gunzipSync(data);
+      if (content.length >= 2048) scripts.set(path, content);
+    }
+  }
   const shared = shareScripts(sorted, scripts);
   // Reassemble once at module initialization. Serving a request is unchanged.
   const restore = shared.copies.length ? SHARED + JSON.stringify(shared) + ';\n' +

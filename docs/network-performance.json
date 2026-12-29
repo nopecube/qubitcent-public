@@ -247,6 +247,12 @@
       "lastHeight": 3096,
       "transfers": 99008,
       "receipts": 99008,
+      "loadMinutesUTC": {
+        "definition": "An active minute contains at least one load transfer. This does not establish the agreed peak.",
+        "mac": { "empty": 6, "longestActiveSequence": 487 },
+        "windows": { "empty": 6, "longestActiveSequence": 488 },
+        "verifiedPublicDays": 0
+      },
       "minimumSigners": 47,
       "recoveries": [
         {

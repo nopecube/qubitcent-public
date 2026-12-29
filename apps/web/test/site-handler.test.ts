@@ -298,3 +298,45 @@ test('site bundle: security.txt must name a contact and must not be expired or t
   assert.throws(() => checkSecurityTxt(SECURITY + 'Expires: 2027-01-01T00:00:00Z\n', NOW), /exactly one Expires/);
   assert.throws(() => checkSecurityTxt(SECURITY.replace('qubitcent.org', 'example.org'), NOW), /Canonical/);
 });
+
+test('site bundle: current styles and scripts reuse archived ranges without losing either version', async () => {
+  const shared = Array.from({ length: 3600 }, (_, i) =>
+    createHash('sha256').update('range-' + i).digest('hex')).join('\n');
+  const changes = ['js', 'css'].map((ext, i) => ({
+    path: 'assets/now.' + ext, old: '/assets/prior.' + ext,
+    before: 'start-' + i + shared.slice(i * 95000, i * 95000 + 120000) + '-old',
+    after: 'new-prefix-' + i + shared.slice(i * 95000, i * 95000 + 120000) + '-changed',
+  }));
+  const root = mkdtempSync(join(tmpdir(), 'qc-site-assets-'));
+  try {
+    mkdirSync(join(root, 'assets'));
+    for (const file of ['index.html', '404.html', '_headers', '.well-known/security.txt']) {
+      mkdirSync(join(root, file, '..'), { recursive: true });
+      writeFileSync(join(root, file), readFileSync(join(dist, file)));
+    }
+    const records = Object.fromEntries(changes.map(({ path, old, before, after }) => {
+      writeFileSync(join(root, path), after);
+      return [old, [path.endsWith('.css') ? 'text/css' : 'text/javascript',
+        createHash('sha256').update(before).digest('hex'), gzipSync(before).toString('base64'), null]];
+    }));
+    const input = { dist: root, handler: HANDLER, commit: 'next', now: NOW,
+      keep: '\nconst assets = ' + JSON.stringify(records) + ';' };
+    const full = bundleSite(input);
+    const gzipBudget = Math.floor(gzipSync(full.worker).length * 0.58);
+    const packed = bundleSite({ ...input, gzipBudget });
+    assert.deepEqual(packed.manifest, full.manifest);
+    assert.ok(gzipSync(packed.worker).length <= gzipBudget);
+    assert.equal(bundleSite({ ...input, keep: packed.worker, gzipBudget }).worker, packed.worker);
+    const instance = await load(packed.worker);
+    for (const { path, old, before, after } of changes) {
+      for (const [key, original] of [[old, before], ['/' + path, after]]) {
+        const request = new Request('https://qubitcent.org' + key, { headers: { 'Accept-Encoding': 'gzip' } });
+        const response = await instance.fetch(request);
+        assert.equal(response.status, 200);
+        assert.equal(gunzipSync(Buffer.from(await response.arrayBuffer())).toString(), original);
+      }
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

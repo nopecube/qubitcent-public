@@ -32,6 +32,12 @@ Dates use the UTC start date. H means block height. A cut counts only after veri
 
 This table includes full-day attempts with paired terminal reports from the run 30–43 series. Runs 32 and 37 lack paired final evidence. Other gaps include setup and short-only trials. A missing report is never a pass. In each incomplete row, 32 transfers in the last common block lack a verified successor. They are excluded from receipt statistics. We cannot infer that they were lost.
 
+### Time under load
+
+Run 43 finished its wall-clock target. Each host recorded six UTC minutes without load transfers. The longest sequences with at least one load transfer per minute were **487 minutes on macOS** and **488 minutes on Windows**. A minute with activity can still fall below the required rate. The [public study](testnet-window.md) requires 1,440 consecutive minutes at a pre-agreed peak. This trial supplies zero qualifying public days.
+
+[Separate local checkpoint and reset exercises](testnet-status.md#local-rehearsal-results) used four signers per chain. Their results are excluded from every table of 64-validator trials here.
+
 ### Recovery under load
 
 | Run | Height | Upper bound | Votes in saved certificate |

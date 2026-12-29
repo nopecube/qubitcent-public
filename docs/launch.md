@@ -4,7 +4,7 @@
 
 ## 1. Publish the research release
 
-The release maintainer records the exact commit, locked dependency tree, both CI results, reproducible test instructions, artifact hashes, third-party notices and a signed tag. Before publishing research source, review the full history and the distribution archives for private data, rotate any exposed secrets, enable and test a confidential reporting path and assign a backup maintainer. English governs the research release. Label the 12 translations as pending until speakers familiar with payments validate them. Record sign-off per locale before treating a translation as reviewed. Keep a public list of known limitations.
+The release maintainer records the exact commit, locked dependency tree, the outcome of each required CI job at that revision, including cancellations, reproducible test instructions, artifact hashes, third-party notices and a signed tag. Before publishing research source, review the full history and the distribution archives for private data, rotate any exposed secrets, enable and test a confidential reporting path and assign a backup maintainer. English governs the research release. Label the 12 translations as pending until speakers familiar with payments validate them. Record sign-off per locale before treating a translation as reviewed. Keep a public list of known limitations.
 
 The initial English research snapshot has a documented [reporting exception](testnet-status.md#release-exception). A later private reporting drill passed. Operator qualification and the remaining opening decisions are still pending. The public testnet remains closed.
 

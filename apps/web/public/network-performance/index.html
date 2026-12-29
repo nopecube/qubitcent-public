@@ -30,6 +30,7 @@
 <p>Scale 0–40 seconds. Each cut had a 120-second recovery limit. H marks the block height.</p>
 </figure>
 <p>Run 43 reached H3,096. All <strong>99,008</strong> load transfers had a verified receipt. The smallest certificate had 47 signatures. A validator can agree on the block even if its signature is absent from the saved certificate.</p>
+<p class="note"><strong>Was the load continuous?</strong> Each computer recorded six UTC minutes without a load transfer. The longest runs of active minutes were 487 on macOS and 488 on Windows. A minute with a transfer can still fall below the study’s target rate. The public study requires 1,440 consecutive minutes at an agreed peak.</p>
 </section>
 
 <section aria-labelledby="attempts">
@@ -69,6 +70,15 @@
 <p>We reduced repeated work during payment checks and tested smaller temporary buffers. Compared with run 38, run 43 processed 15.4% more load transfers. Peak memory fell 19.4% on Windows and 20.3% on macOS. The first Windows receipt took longer, rising from 41.360 to 48.846 seconds. Message volume per height rose 3.9% on Windows, including local traffic.</p>
 <p>Six shorter trials, each targeting 15 minutes, recovered after all 18 cuts. Run 43 used the same application build as runs 41 and 42, with higher scheduling priority for the Windows test process. Other workloads varied, so we can’t tell how much that change helped.</p>
 <p><a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.md">Compare all reported trials and methods</a> · <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.json">View aggregate data (JSON)</a></p>
+</section>
+
+<section aria-labelledby="checkpoint">
+<p class="eyebrow">Separate local rehearsal · One computer</p>
+<h2 id="checkpoint">How does a wallet catch up after a restart?</h2>
+<p>A checkpoint is a block the wallet already trusts. To move forward, the local verifier checked every signed header from block 2,897 through 3,028. All <strong>132 headers</strong> carried four signatures. Three votes were required. Two read-only observers also checked the chain and had no votes.</p>
+<p>After the application restarted, the wallet verified the new checkpoint. In a separate reset exercise, a new chain rejected the old transaction, checkpoint and receipt. The original receipt could still be verified against its own chain.</p>
+<p class="note">The six processes shared one computer. The exercise covered an application restart. A machine reboot and a reset with independent operators still need separate evidence.</p>
+<a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-status.md#local-rehearsal-results">Review the rehearsal and opening requirements</a>
 </section>
 
 <section aria-labelledby="public">
