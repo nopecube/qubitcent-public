@@ -14,7 +14,7 @@
 
 Nopecube LLC started Qubitcent and will transfer full stewardship to the community. The [reference source](https://github.com/nopecube/qubitcent-public) uses the [MIT license](LICENSE). The [community handover plan](docs/community-handover.md) explains how contributors will choose maintainers and verify the transfer of release and infrastructure control.
 
-**Private trials · 28 December 2026.** In two 24-hour runs, all 64 validators agreed on the original block after three network cuts per run. Three subsequent long attempts ended early. These one-operator tests used synthetic payments and count for zero public test days. [See the recovery charts](https://qubitcent.org/network-performance/), [read the methods and limitations](docs/network-performance.md) or [inspect the aggregate data](docs/network-performance.json).
+**Private trials · 29 December 2026.** After three attempts ended early, run 43 completed 24 hours with 99,008 simulated load transfers and a verified receipt for each. All 64 validators agreed on the original block after each of three network cuts. The slowest Windows receipt took 278.917 seconds. These one-operator tests used synthetic payments and count for zero public test days. [See the recovery charts](https://qubitcent.org/network-performance/), [read the methods and limitations](docs/network-performance.md) or [inspect the aggregate data](docs/network-performance.json).
 
 ## Join the public testnet effort
 

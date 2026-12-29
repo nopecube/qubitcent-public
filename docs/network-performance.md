@@ -1,10 +1,10 @@
 # Network performance and recovery
 
-**28 December 2026 · Private engineering trials**
+**29 December 2026 · Private engineering trials**
 
 [Read the illustrated report](https://qubitcent.org/network-performance/) · [Download the aggregate measurements](network-performance.json) · [Review public testnet requirements](testnet-status.md)
 
-Two separate 24-hour runs completed with three network partitions each. After every reconnection all 64 validators finalized the block proposed before the cut. The next three longer attempts ended early. Run 42 recorded zero Windows queue drops, but 416 receipts took over two minutes. **Repeatable 24-hour reliability remains an open question.**
+**Run 43 completed 24 hours after three interrupted attempts.** All 99,008 simulated load transfers had a verified receipt. All 64 validators finalized the original block after each of three cuts. Windows recorded zero queue drops, but the slowest receipt took 278.917 seconds. **Repeatable 24-hour reliability remains an open question.**
 
 ## What we tested
 
@@ -28,8 +28,9 @@ Dates use the UTC start date. H means block height. A cut counts only after veri
 | 40 | Dec 27 | 1,082 | 34,592 | 34,560 | 1/3 | Local block event timeout at H1,083 |
 | 41 | Dec 28 | 102 | 3,232 | 3,200 | 0/3 | Peer heartbeat absent for two minutes |
 | 42 | Dec 28 | 783 | 25,024 | 24,992 | 1/3 | Local block event timeout at H784 |
+| 43 | Dec 28 | 3,096 | 99,008 | 99,008 | 3/3 | Completed in 86,448.667 s on Dec 29 |
 
-This table includes full-day attempts with paired terminal reports from the run 30–42 series. Runs 32 and 37 lack paired final evidence. Other gaps include setup and short-only trials. A missing report is never a pass. In each incomplete row, 32 transfers in the last common block lack a verified successor. They are excluded from receipt statistics. We cannot infer that they were lost.
+This table includes full-day attempts with paired terminal reports from the run 30–43 series. Runs 32 and 37 lack paired final evidence. Other gaps include setup and short-only trials. A missing report is never a pass. In each incomplete row, 32 transfers in the last common block lack a verified successor. They are excluded from receipt statistics. We cannot infer that they were lost.
 
 ### Recovery under load
 
@@ -41,8 +42,11 @@ This table includes full-day attempts with paired terminal reports from the run 
 | 38 | 297 | 20.862 s | 64 |
 | 38 | 1,367 | 26.301 s | 64 |
 | 38 | 2,457 | 26.288 s | 47 |
+| 43 | 280 | 22.419 s | 64 |
+| 43 | 1,568 | 36.199 s | 63 |
+| 43 | 2,821 | 25.209 s | 64 |
 
-Run 38 used at least 45 signers across all heights. The lowest observed count in run 30 was 43. The first cuts in runs 31, 40 and 42 recovered within 22.438 s, 14.557 s and 17.224 s respectively. A single successful recovery cannot establish that the remaining two would have passed.
+Run 43 used at least 47 signers and run 38 used at least 45 signers across all heights. The lowest observed count in run 30 was 43. The first cuts in runs 31, 40 and 42 recovered within 22.438 s, 14.557 s and 17.224 s respectively. A single successful recovery cannot establish that the remaining two would have passed.
 
 ### Windows receipt distribution
 
@@ -51,6 +55,9 @@ Run 38 used at least 45 signers across all heights. The lowest observed count in
 | 30 · complete | 72,576 | 84.362 s | 128.452 s | 196.229 s | 7,296 |
 | 38 · complete | 85,824 | 67.826 s | 92.275 s | 141.629 s | 448 |
 | 42 · incomplete | 24,992 | 50.817 s | 68.618 s | 371.665 s | 416 |
+| 43 · complete | 99,008 | 55.541 s | 78.014 s | 278.917 s | 512 |
+
+Compared with run 38, run 43 processed 15.4% more load transfers over a similar window and its Windows receipt p95 was 15.5% lower. The first load receipt took 48.846 s, up from 41.360 s. The worst wait increased by 137.288 s. The share taking over two minutes stayed close to 0.52% in both trials.
 
 Run 42’s 99th percentile reached 188.356 s. Its lower median hides long waits in 13 batches. The remaining duration is unobserved, so we cannot rank its full-day performance against completed trials.
 
@@ -58,18 +65,20 @@ Run 42’s 99th percentile reached 188.356 s. Its lower median hides long waits 
 
 We worked on repeated payment checks, message scheduling, temporary memory use and the distinction between observer and validator traffic. A regression test confirmed that observers can still retrieve missing votes. The private test builds retained the signing, voting and locking rules. These results describe development builds. They do not certify the code in the public reference release.
 
-| Measure | Run 30 | Run 38 |
-|---|---:|---:|
-| macOS peak process RSS | 4,043 MiB | 3,516 MiB |
-| Windows peak process RSS | 4,227 MiB | 3,339 MiB |
-| Windows framed messages per verified height, sent + received | 417.986 MiB | 214.002 MiB |
-| Windows queue drops | 2,367 | 0 |
+| Measure | Run 30 | Run 38 | Run 43 |
+|---|---:|---:|---:|
+| macOS peak process RSS | 4,043 MiB | 3,516 MiB | 2,803 MiB |
+| Windows peak process RSS | 4,227 MiB | 3,339 MiB | 2,690 MiB |
+| Windows framed messages per verified height, sent + received | 417.986 MiB | 214.002 MiB | 222.242 MiB |
+| Windows queue drops | 2,367 | 0 | 0 |
 
-Of the 2,367 Windows drops in run 30, 2,018 occurred in the 16th hour by sampled counters. Run 38 recorded none. Run 40 later recorded 64, while 41 and 42 recorded none before stopping. Fewer drops alone do not explain a stall. RSS covers a process hosting 32 validators. Framed bytes include local peers and omit TLS and IP overhead. They do not measure Internet bandwidth or an individual node’s requirements.
+Of the 2,367 Windows drops in run 30, 2,018 occurred in the 16th hour by sampled counters. Runs 38 and 43 recorded none. Run 40 later recorded 64, while 41 and 42 recorded none before stopping. Fewer drops alone do not explain a stall. RSS covers a process hosting 32 validators. Framed bytes include local peers and omit TLS and IP overhead. They do not measure Internet bandwidth or an individual node’s requirements.
+
+Run 43 used the same application build as 41 and 42. Only the Windows test process ran at Above Normal priority. The host workloads varied. We cannot isolate the effect of priority from those differences. Windows framed traffic per height increased 3.9% relative to run 38 despite lower peak memory on both hosts.
 
 ### Short trials with a 900-second target
 
-All five short trials recovered after three cuts each. These figures use Windows observations except for the paired recovery bound. The first batch enters at H2 and its receipt follows at H3.
+All six short trials recovered after three cuts each. These figures use Windows observations except for the paired recovery bound. The first batch enters at H2 and its receipt follows at H3.
 
 | Run | Load receipts | First batch | Receipt p95 | Peak RSS | Framed MiB per height | Slowest recovery bound |
 |---|---:|---:|---:|---:|---:|---:|
@@ -78,12 +87,13 @@ All five short trials recovered after three cuts each. These figures use Windows
 | 40 | 1,408 | 40.586 s | 51.206 s | 2,133 MiB | 200.286 | 15.092 s |
 | 41 | 864 | 116.924 s | 115.166 s | 2,010 MiB | 284.122 | 17.676 s |
 | 42 | 1,184 | 53.433 s | 64.612 s | 1,975 MiB | 212.184 | 20.873 s |
+| 43 | 1,120 | 57.653 s | 106.957 s | 1,892 MiB | 203.032 | 35.634 s |
 
-Runs 41 and 42 used the same application build. The spread in the first batch and traffic illustrates why we need repeated measurements. Different machine load, timing and software across the series prevent attributing the observed differences to any one optimization.
+Runs 41, 42 and 43 used the same application build. The spread in the first batch and traffic illustrates why we need repeated measurements. Different machine load, timing and software across the series prevent attributing the observed differences to any one optimization.
 
 ### Platform checks
 
-On the application build used in trials 41 and 42, 873 tests passed on macOS and in a Linux VM. Windows passed 872 and skipped one POSIX-only test. These were local checks with Node.js 24.24.0 and OpenSSL 3.5.10. The [public repository checks](https://github.com/nopecube/qubitcent-public/actions) cover the separately published source.
+On the application build used in trials 41–43, 873 tests passed on macOS and in a Linux VM. Windows passed 872 and skipped one POSIX-only test. These were local checks with Node.js 24.24.0 and OpenSSL 3.5.10. The [public repository checks](https://github.com/nopecube/qubitcent-public/actions) cover the separately published source.
 
 ## What remains open
 

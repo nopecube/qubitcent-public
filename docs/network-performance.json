@@ -238,6 +238,50 @@
         },
         "receiptsOver120s": 416
       }
+    },
+    {
+      "run": 43,
+      "dateUTC": "2026-12-28",
+      "targetSeconds": 86400,
+      "outcome": "PASS",
+      "lastHeight": 3096,
+      "transfers": 99008,
+      "receipts": 99008,
+      "minimumSigners": 47,
+      "recoveries": [
+        {
+          "height": 280,
+          "upperMs": 22419,
+          "savedVotes": 64
+        },
+        {
+          "height": 1568,
+          "upperMs": 36199,
+          "savedVotes": 63
+        },
+        {
+          "height": 2821,
+          "upperMs": 25209,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2803.19,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 2690.22,
+        "queueDrops": 0,
+        "firstBatchMs": 48846,
+        "receiptMs": {
+          "p50": 55541,
+          "p95": 78014,
+          "p99": 107009,
+          "worst": 278917
+        },
+        "receiptsOver120s": 512,
+        "framedMiBPerHeight": 222.242
+      }
     }
   ],
   "short": [
@@ -459,6 +503,50 @@
         },
         "receiptsOver120s": 0,
         "framedMiBPerHeight": 212.184
+      }
+    },
+    {
+      "run": 43,
+      "dateUTC": "2026-12-28",
+      "targetSeconds": 900,
+      "outcome": "PASS",
+      "lastHeight": 37,
+      "transfers": 1120,
+      "receipts": 1120,
+      "minimumSigners": 51,
+      "recoveries": [
+        {
+          "height": 7,
+          "upperMs": 35634,
+          "savedVotes": 64
+        },
+        {
+          "height": 17,
+          "upperMs": 15428,
+          "savedVotes": 64
+        },
+        {
+          "height": 27,
+          "upperMs": 14766,
+          "savedVotes": 64
+        }
+      ],
+      "mac": {
+        "peakRssMiB": 2109.61,
+        "queueDrops": 0
+      },
+      "windows": {
+        "peakRssMiB": 1891.96,
+        "queueDrops": 0,
+        "firstBatchMs": 57653,
+        "receiptMs": {
+          "p50": 51744,
+          "p95": 106957,
+          "p99": 113273,
+          "worst": 113273
+        },
+        "receiptsOver120s": 0,
+        "framedMiBPerHeight": 203.032
       }
     }
   ]

@@ -11,34 +11,34 @@
 <body>
 <header><a href="/">Qubitcent <small>QBCT</small></a><nav aria-label="Project"><a href="/testnet/">Testnet</a><a href="https://github.com/nopecube/qubitcent-public">GitHub</a></nav></header>
 <main>
-<p class="eyebrow">Engineering report · <time datetime="2026-12-28">28 December 2026</time></p>
+<p class="eyebrow">Engineering report · <time datetime="2026-12-29">29 December 2026</time></p>
 <h1>Network performance<br>&amp; recovery</h1>
-<p class="lead">Can validators agree on the same block after the network splits? In two 24-hour trials, all 64 did so after each of three cuts. Three later attempts ended early.</p>
+<p class="lead">Can validators agree on the same block after the network splits? After three attempts ended early, all 64 validators completed a 24-hour test. They agreed on the original block after each of three cuts.</p>
 <p class="scope">Private lab · Two machines · One operator · Simulated payments</p>
 
 <section aria-labelledby="recovery">
-<p class="eyebrow good">Run 38 · 24–25 December · Completed</p>
+<p class="eyebrow good">Run 43 · 28–29 December · Completed</p>
 <h2 id="recovery">The same block on both sides</h2>
 <p>We split 64 validators into two groups of 32. Each side needed 43 votes to finalize a block. Neither side finalized it alone. When the link returned, all 64 finalized the block proposed before the split, every time.</p>
 <figure>
 <figcaption>Time from reconnection to agreement <span>Observed upper bounds</span></figcaption>
 <ol class="plot">
-<li><span>H297</span><meter min="0" max="30" value="20.862" aria-label="Upper bound at height 297 in seconds"></meter><strong>20.862 s</strong></li>
-<li><span>H1,367</span><meter min="0" max="30" value="26.301" aria-label="Upper bound at height 1,367 in seconds"></meter><strong>26.301 s</strong></li>
-<li><span>H2,457</span><meter min="0" max="30" value="26.288" aria-label="Upper bound at height 2,457 in seconds"></meter><strong>26.288 s</strong></li>
+<li><span>H280</span><meter min="0" max="40" value="22.419" aria-label="Upper bound at height 280 in seconds"></meter><strong>22.419 s</strong></li>
+<li><span>H1,568</span><meter min="0" max="40" value="36.199" aria-label="Upper bound at height 1,568 in seconds"></meter><strong>36.199 s</strong></li>
+<li><span>H2,821</span><meter min="0" max="40" value="25.209" aria-label="Upper bound at height 2,821 in seconds"></meter><strong>25.209 s</strong></li>
 </ol>
-<p>Scale 0–30 seconds. Each cut had a 120-second recovery limit. H marks the block height.</p>
+<p>Scale 0–40 seconds. Each cut had a 120-second recovery limit. H marks the block height.</p>
 </figure>
-<p>Run 38 reached H2,684. All <strong>85,824</strong> load transfers had a verified receipt. The smallest certificate had 45 signatures. A validator can agree on the block even if its signature is absent from the saved certificate.</p>
+<p>Run 43 reached H3,096. All <strong>99,008</strong> load transfers had a verified receipt. The smallest certificate had 47 signatures. A validator can agree on the block even if its signature is absent from the saved certificate.</p>
 </section>
 
 <section aria-labelledby="attempts">
-<p class="eyebrow caution">Runs 40–42 · Incomplete</p>
-<h2 id="attempts">Where the longer tests stopped</h2>
-<p>The 24-hour target was not met in these three attempts. We count a height only after checking both machines’ records. The last 32 transfers in each trial still needed the next block for a receipt.</p>
+<p class="eyebrow caution">Completed and interrupted trials</p>
+<h2 id="attempts">Which runs finished?</h2>
+<p>Runs 30, 38 and 43 finished. The 24-hour target was not met in runs 40, 41 and 42. We count a height only after checking both machines’ records. The last 32 transfers in each interrupted trial still needed the next block for a receipt.</p>
 <div class="table" role="region" aria-label="Long trial results" tabindex="0">
 <table>
-<caption>Selected trials with a 24-hour target · 20–28 December</caption>
+<caption>Selected trials with a 24-hour target · 20–29 December</caption>
 <thead><tr><th scope="col">Run</th><th scope="col">Last agreed height</th><th scope="col">Transfers</th><th scope="col">Receipts</th><th scope="col">Cuts verified</th><th scope="col">Outcome</th></tr></thead>
 <tbody>
 <tr><th scope="row">30</th><td>2,270</td><td>72,576</td><td>72,576</td><td>3 of 3</td><td class="good">Completed</td></tr>
@@ -46,6 +46,7 @@
 <tr><th scope="row">40</th><td>1,082</td><td>34,592</td><td>34,560</td><td>1 of 3</td><td>H1,083 timeout</td></tr>
 <tr><th scope="row">41</th><td>102</td><td>3,232</td><td>3,200</td><td>0 of 3</td><td>Heartbeat lost</td></tr>
 <tr><th scope="row">42</th><td>783</td><td>25,024</td><td>24,992</td><td>1 of 3</td><td>H784 timeout</td></tr>
+<tr><th scope="row">43</th><td>3,096</td><td>99,008</td><td>99,008</td><td>3 of 3</td><td class="good">Completed</td></tr>
 </tbody></table></div>
 <p class="note">Each run excludes one warm-up payment. Unreached cuts remain untested. The <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.md">full record</a> includes earlier interruptions and the selection criteria.</p>
 </section>
@@ -55,18 +56,18 @@
 <h2 id="latency">A receipt takes another block</h2>
 <p>The next signed block confirms the result of a payment. We measured the time from the first attempt to submit each batch until the last local validator committed that next block.</p>
 <dl class="latency">
-<div><dt>Run 42 · Median</dt><dd>50.817 s</dd></div>
-<div><dt>95th percentile</dt><dd>68.618 s</dd></div>
-<div><dt>Longest wait</dt><dd>371.665 s</dd></div>
+<div><dt>Run 43 · Median</dt><dd>55.541 s</dd></div>
+<div><dt>95th percentile</dt><dd>78.014 s</dd></div>
+<div><dt>Longest wait</dt><dd>278.917 s</dd></div>
 </dl>
-<p>Windows recorded zero queue drops in run 42, yet <strong>416 receipts</strong> across 13 batches took over two minutes. In the completed run 38, 448 of 85,824 took that long. Recovery time and payment latency answer different questions.</p>
+<p>Windows recorded zero queue drops, yet <strong>512 receipts</strong> across 16 batches took over two minutes. That’s about 0.52% of all load receipts, almost the same share as in run 38. The longest wait rose from 141.629 to 278.917 seconds.</p>
 </section>
 
 <section aria-labelledby="changes">
 <p class="eyebrow">Engineering changes</p>
 <h2 id="changes">What improved, what still varies</h2>
-<p>We reduced repeated work during payment checks and tested smaller temporary buffers. In the two completed runs, peak resident memory for the Windows test process went from 4,227 MiB to 3,339 MiB. Measured message volume per height fell from 418 to 214 MiB, including traffic within the machine.</p>
-<p>Five shorter trials, each targeting 15 minutes, recovered after all 15 cuts. On the same software, the first batch’s receipt took 116.924 seconds in trial 41 and 53.433 seconds in trial 42. Workload timing and machine load varied. We still need repeatable full-day results.</p>
+<p>We reduced repeated work during payment checks and tested smaller temporary buffers. Compared with run 38, run 43 processed 15.4% more load transfers. Peak memory fell 19.4% on Windows and 20.3% on macOS. The first Windows receipt took longer, rising from 41.360 to 48.846 seconds. Message volume per height rose 3.9% on Windows, including local traffic.</p>
+<p>Six shorter trials, each targeting 15 minutes, recovered after all 18 cuts. Run 43 used the same application build as runs 41 and 42, with higher scheduling priority for the Windows test process. Other workloads varied, so we can’t tell how much that change helped.</p>
 <p><a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.md">Compare all reported trials and methods</a> · <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.json">View aggregate data (JSON)</a></p>
 </section>
 

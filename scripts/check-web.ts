@@ -37,7 +37,7 @@ const performance = load('network-performance/index.html').toString();
 assert.ok(sitemap.includes('<loc>' + rootUrl + 'network-performance/</loc>'));
 assert.ok(performance.includes('<link rel="canonical" href="' + rootUrl + 'network-performance/">'));
 assert.ok(performance.includes('The 24-hour target was not met'));
-assert.ok(sitemap.includes('network-performance/</loc><lastmod>2026-12-28</lastmod>'));
+assert.ok(sitemap.includes('network-performance/</loc><lastmod>2026-12-29</lastmod>'));
 assert.ok(performance.includes('docs/network-performance.json'));
 assert.ok(performance.includes('Public connections remain closed'));
 const record = JSON.parse(readFileSync(join(root, 'docs/network-performance.json'), 'utf8')) as {
@@ -51,13 +51,13 @@ for (const trial of record.long) {
     assert.equal(trial.transfers, trial.receipts);
     assert.equal(trial.recoveries.length, 3);
   }
-  if ([30, 38, 40, 41, 42].includes(trial.run)) {
+  if ([30, 38, 40, 41, 42, 43].includes(trial.run)) {
     const row = performance.split('<th scope="row">' + trial.run + '</th>')[1]?.split('</tr>')[0];
     assert.ok(row && row.includes('<td>' + trial.transfers.toLocaleString('en-US') + '</td><td>' +
       trial.receipts.toLocaleString('en-US') + '</td><td>' + trial.recoveries.length + ' of 3</td>'));
     assert.equal(row.includes('Completed'), trial.outcome === 'PASS');
   }
-  if (trial.run === 38) {
+  if (trial.run === 43) {
     for (const cut of trial.recoveries) assert.ok(performance.includes('value="' + (cut.upperMs / 1000).toFixed(3) + '"'));
   }
 }
