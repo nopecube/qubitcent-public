@@ -72,11 +72,32 @@
 <p><a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.md">Compare all reported trials and methods</a> · <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.json">View aggregate data (JSON)</a></p>
 </section>
 
+<section aria-labelledby="membership">
+<p class="eyebrow">30 December · One Mac · Three 20-minute drills</p>
+<h2 id="membership">When can a node vote again?</h2>
+<p>We isolated one of four processes long enough for its voting key to be suspended. Then we split the four processes into two pairs. Only <strong>three keys</strong> could vote. The larger voting group had exactly two thirds of the power. The protocol requires more than two thirds, so neither group could finalize a block alone.</p>
+<figure>
+<figcaption>Time to get within one block <span>Gap when the link returned</span></figcaption>
+<ol class="plot">
+<li><span>90 blocks</span><meter min="0" max="50" value="44.094" aria-label="Baseline recovery in seconds"></meter><strong>44.094 s</strong></li>
+<li><span>87 blocks</span><meter min="0" max="50" value="12.018" aria-label="Intermediate recovery in seconds"></meter><strong>12.018 s</strong></li>
+<li><span>84 blocks</span><meter min="0" max="50" value="14.040" aria-label="Revised recovery in seconds"></meter><strong>14.040 s</strong></li>
+</ol>
+<p>Scale 0–50 seconds. We sampled about once a second. All four processes had to advance past the split and stay within one block of each other at the sampled instant.</p>
+</figure>
+<p>In the last drill, all four reported height 144 about 20 seconds after the first reconnection sample. The fourth key regained its vote at height 301. Catching up and regaining a vote are separate events.</p>
+<p class="note">The initial gaps and machine load varied. Two shorter drills with four active keys took 5.022 s and 6.017 s. These individual results cannot predict recovery time on a public network.</p>
+<a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-status.md#four-processes-and-three-active-keys">Compare voting rights and recovery by block height</a>
+</section>
+
 <section aria-labelledby="checkpoint">
 <p class="eyebrow">Separate local rehearsal · One computer</p>
 <h2 id="checkpoint">How does a wallet catch up after a restart?</h2>
-<p>A checkpoint is a block the wallet already trusts. To move forward, the local verifier checked every signed header from block 2,897 through 3,028. All <strong>132 headers</strong> carried four signatures. Three votes were required. Two read-only observers also checked the chain and had no votes.</p>
-<p>After the application restarted, the wallet verified the new checkpoint. In a separate reset exercise, a new chain rejected the old transaction, checkpoint and receipt. The original receipt could still be verified against its own chain.</p>
+<p>A checkpoint is a block the wallet already trusts. On 29 December, the local verifier checked every signed header from block 2,897 through 3,028. All <strong>132 headers</strong> carried four signatures. Three votes were required. Two read-only observers also checked the chain and had no votes.</p>
+<p>After the application restarted, the wallet verified the new checkpoint.</p>
+<p>On 30 December, the six-hour timer renewed the checkpoint from height 3,028 to 3,737. All <strong>710 consecutive headers</strong> carried four signatures, including the two endpoints. Both local observers agreed on the new checkpoint.</p>
+<p>In a separate browser test, we replayed the earlier checkpoint. The wallet kept it until we locked the wallet and reconnected. It then verified the new checkpoint. The browser did not stay open for six hours.</p>
+<p>In a separate reset exercise, a new chain rejected the old transaction, checkpoint and receipt. The original receipt could still be verified against its own chain.</p>
 <p class="note">The six processes shared one computer. The exercise covered an application restart. A machine reboot and a reset with independent operators still need separate evidence.</p>
 <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-status.md#local-rehearsal-results">Review the rehearsal and opening requirements</a>
 </section>

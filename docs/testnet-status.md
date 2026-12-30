@@ -48,13 +48,29 @@ The next step is to [apply for an operator or reviewer role](testnet-join.md). A
 
 On 29 December, a separate local exercise used four validators and two read-only observers on one computer. The verifier checked 132 consecutive signed headers, including the old and new checkpoints. Each carried all four signatures. Three equal votes were required. The wallet verified the new checkpoint after an application restart. The test did not include a computer reboot.
 
-On 30 December (UTC), the same local network completed its first scheduled six-hour renewal, from height 3,028 to 3,737. All 710 consecutive headers, including both checkpoints, carried four signatures. The two local observers agreed on the new checkpoint. A wallet session kept its existing pin until reconnection. This single-operator rehearsal adds zero public days.
+On 30 December (UTC), the same local network completed its first scheduled six-hour renewal, from height 3,028 to 3,737. All 710 consecutive headers, including both checkpoints, carried four signatures. The two local observers agreed on the new checkpoint. This single-operator rehearsal adds zero public days.
+
+In a separate browser test, we replayed the earlier checkpoint. The wallet kept it until we locked the wallet and reconnected. It then verified the new checkpoint against both local observers. We tested that transition in English and Turkish. The browser did not stay open for six hours.
 
 In a separate offline reset, a second test chain rejected the previous chain’s transaction, checkpoint and receipt. Each original receipt still verified against its own history. These checks used one operator and synthetic data. Independent teams must still rehearse reset and recovery together. No local checkpoint is a public trust source.
 
+### Four processes and three active keys
+
+On 30 December (UTC), we ran three 20-minute drills on one Mac with synthetic balances. We isolated one process, split all four into two pairs, then reconnected them. In each run, one key was temporarily suspended before the split. The active keys split 2+1. With three equal keys, a commit needed all three votes. The larger side had exactly two thirds of the voting power and could not finalize alone.
+
+| Private drill | Gap at reconnection (blocks) | Within one block | First equal height | Four active keys again |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 90 | 44.094 s | 170 | 319 |
+| Intermediate | 87 | 12.018 s | 143 | 307 |
+| Revised | 84 | 14.040 s | 144 | 301 |
+
+We sampled about once per second. The timer stopped once all four processes had advanced beyond the split and the highest and lowest were at most one block apart. In the revised run, all four reported height 144 about 20 seconds after the first reconnection sample. We checked matching headers directly on all four at height 170 with three active keys and at height 302 with four. A node can catch up before its key can vote again.
+
+The gaps and machine load varied. In two separate four-minute drills with all four keys active, the time to get within one block increased from 5.022 s to 6.017 s. These measurements describe individual runs on private builds. They do not establish a speedup for the public research release or count toward the public study.
+
 ### Load and reconnection
 
-The [29 December performance report](https://qubitcent.org/network-performance/) covers a private 24-hour trial with two computers under one operator. All 64 validators agreed on the original block after three interruptions. Each host recorded six UTC minutes without load transfers. This does not demonstrate the required 1,440 consecutive minutes at a pre-agreed peak. The private trial contributes zero public days.
+The [report on the 28–29 December trial](https://qubitcent.org/network-performance/) covers a private 24-hour trial with two computers under one operator. All 64 validators agreed on the original block after three interruptions. Each host recorded six UTC minutes without load transfers. This does not demonstrate the required 1,440 consecutive minutes at a pre-agreed peak. The private trial contributes zero public days.
 
 On 14 December 2026 (Istanbul), the [research source](https://github.com/nopecube/qubitcent-public/commit/81cc3b991e471b4e52f8770f0704188f769b5e56) passed a single-host rehearsal with 64 temporary registrations and 32 signed synthetic transfers. Two local archives processed the same signed blocks. The export required a signed successor. A single archive could not close a day. One simulated day reconciled locally. No public day was counted.
 

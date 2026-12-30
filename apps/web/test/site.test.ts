@@ -388,3 +388,22 @@ test('the private trial reports activity gaps separately from duration and walle
   assert.match(report, /testnet-status.md#local-rehearsal-results/);
   assert.match(await load('../../../docs/testnet-status.md'), /## Local rehearsal results/);
 });
+
+test('local recovery reports distinguish checkpoint coverage, browser replay and voting rights', async () => {
+  const html = await load('../public/network-performance/index.html');
+  const record = await load('../../../docs/testnet-status.md');
+  const renewal = 3737 - 3028 + 1;
+  for (const source of [html.replace(/<[^>]+>/g, ' '), record]) {
+    const text = source.replace(/\s+/g, ' ');
+    assert.ok(text.includes('132 consecutive signed headers') || text.includes('132 headers'));
+    assert.ok(text.includes('from height 3,028 to 3,737'));
+    assert.ok(text.includes(renewal + ' consecutive headers'));
+    assert.ok(text.includes('we replayed the earlier checkpoint'));
+    assert.ok(text.includes('The browser did not stay open for six hours'));
+    assert.ok(text.includes('exactly two thirds'));
+    for (const ms of [44094, 12018, 14040, 5022, 6017]) assert.ok(text.includes((ms / 1000).toFixed(3) + ' s'));
+    assert.ok(text.includes('height 144') && text.includes('301'));
+  }
+  assert.ok(html.includes('testnet-status.md#four-processes-and-three-active-keys'));
+  assert.ok(record.includes('### Four processes and three active keys'));
+});

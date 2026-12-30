@@ -83,5 +83,5 @@ export async function overview(template: string, lang: Locale) {
 const pageRevision = { '': '2026-12-29', 'handover/': '2026-12-13', 'testnet/': readPreparation().reviewed };
 export const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   locales.flatMap(lang => Object.entries(pageRevision).map(([path, date]) => '  <url><loc>' + address(lang) + path + '</loc><lastmod>' + date + '</lastmod></url>')).join('\n') + '\n' +
-  ['protocol', 'launch', 'license', 'notices', 'network-performance'].map(key => '  <url><loc>' + origin + '/' + key + '/</loc><lastmod>' + (key === 'network-performance' ? '2026-12-29' : '2026-12-15') + '</lastmod></url>').join('\n') + '\n</urlset>\n';
+  ['protocol', 'launch', 'license', 'notices', 'network-performance'].map(key => '  <url><loc>' + origin + '/' + key + '/</loc><lastmod>' + (key === 'network-performance' ? '2026-12-30' : '2026-12-15') + '</lastmod></url>').join('\n') + '\n</urlset>\n';
 export { locales, homePath, ogLocales };

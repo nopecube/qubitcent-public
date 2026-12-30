@@ -37,7 +37,7 @@ const performance = load('network-performance/index.html').toString();
 assert.ok(sitemap.includes('<loc>' + rootUrl + 'network-performance/</loc>'));
 assert.ok(performance.includes('<link rel="canonical" href="' + rootUrl + 'network-performance/">'));
 assert.ok(performance.includes('The 24-hour target was not met'));
-assert.ok(sitemap.includes('network-performance/</loc><lastmod>2026-12-29</lastmod>'));
+assert.ok(sitemap.includes('network-performance/</loc><lastmod>2026-12-30</lastmod>'));
 assert.ok(performance.includes('docs/network-performance.json'));
 assert.ok(performance.includes('Public connections remain closed'));
 const record = JSON.parse(readFileSync(join(root, 'docs/network-performance.json'), 'utf8')) as {
