@@ -1,6 +1,6 @@
 # Public testnet readiness
 
-**29 December 2026 (UTC) · Applications open · Public connections closed · 0 of 30 UTC days verified.** There is no public chain ID, launch date, faucet, trusted endpoint or live balance. Test units have no value. There is no sale, deposit address or conversion to production funds.
+**30 December 2026 (UTC) · Applications open · Public connections closed · 0 of 30 UTC days verified.** There is no public chain ID, launch date, faucet, trusted endpoint or live balance. Test units have no value. There is no sale, deposit address or conversion to production funds.
 
 [Choose a role](testnet-join.md) · [Apply on GitHub](https://github.com/nopecube/qubitcent-public/issues/new?template=testnet-operator.yml) · [Testnet page](https://qubitcent.org/testnet/)
 
@@ -47,6 +47,8 @@ The next step is to [apply for an operator or reviewer role](testnet-join.md). A
 ### What the wallet checked after a restart
 
 On 29 December, a separate local exercise used four validators and two read-only observers on one computer. The verifier checked 132 consecutive signed headers, including the old and new checkpoints. Each carried all four signatures. Three equal votes were required. The wallet verified the new checkpoint after an application restart. The test did not include a computer reboot.
+
+On 30 December (UTC), the same local network completed its first scheduled six-hour renewal, from height 3,028 to 3,737. All 710 consecutive headers, including both checkpoints, carried four signatures. The two local observers agreed on the new checkpoint. A wallet session kept its existing pin until reconnection. This single-operator rehearsal adds zero public days.
 
 In a separate offline reset, a second test chain rejected the previous chain’s transaction, checkpoint and receipt. Each original receipt still verified against its own history. These checks used one operator and synthetic data. Independent teams must still rehearse reset and recovery together. No local checkpoint is a public trust source.
 

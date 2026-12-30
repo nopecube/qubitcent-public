@@ -246,8 +246,26 @@ test('participation is available in every language before there is a network to 
     const page = await testnet(template, code);
     for (const value of Object.values(copy)) assert.ok(value.trim() && !/[<>]/.test(value), code);
     assert.ok(page.includes(copy.open) && page.includes(copy.closed), code);
-    assert.ok(page.includes('<dt>' + copy.pendingValidators + '</dt><dd dir="ltr">' + status.pendingValidatorApplications + '</dd>'), code);
-    assert.ok(page.includes('<dt>' + copy.operators + '</dt><dd dir="ltr">' + status.independentOperators + '</dd>'), code);
+    const rows = (html: string) => [...html.matchAll(/<dt>([^<]+)<\/dt><dd dir="ltr">([^<]+)<\/dd>/g)].map(m => m.slice(1));
+    const verified = [
+      [copy.operators, String(status.independentOperators)],
+      [copy.sources, status.verifiedHttpsSources + ' / 2'],
+      [copy.days, status.verifiedPublicDays + ' / 30'],
+    ];
+    assert.equal(new Set([copy.pendingValidators, copy.pendingObservers, copy.pendingReviewers]).size, 3, code);
+    assert.deepEqual(rows(page), [
+      [copy.pendingValidators, String(status.pendingValidatorApplications)],
+      [copy.pendingObservers, String(status.pendingObserverApplications)],
+      [copy.pendingReviewers, String(status.pendingReviewerApplications)],
+      ...verified,
+    ], code);
+    // Equal pending counts could conceal a cross-wired role or an accidental change to verified totals.
+    const sample = await testnet(template, code, JSON.stringify({
+      ...status, pendingValidatorApplications: 2, pendingObserverApplications: 3, pendingReviewerApplications: 5,
+    }));
+    assert.deepEqual(rows(sample), [
+      [copy.pendingValidators, '2'], [copy.pendingObservers, '3'], [copy.pendingReviewers, '5'], ...verified,
+    ], code);
     assert.ok(page.includes('datetime="' + status.reviewed + '"'), code);
     assert.ok(sitemap.includes('testnet/</loc><lastmod>' + status.reviewed + '</lastmod>'), code);
     assert.equal((page.match(/href="#apply"/g) ?? []).length, 3);
@@ -281,7 +299,14 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
   const { preparation } = await import('../testnet.ts');
   const status = preparation(await load('../public/testnet-status.json'));
   const report = await load('../../../docs/testnet-status.md');
-  assert.ok(report.includes('| Validator | ' + status.pendingValidatorApplications + ' |'));
+  const reviewed = new Date(status.reviewed).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+  assert.ok(report.includes('**' + reviewed + ' (UTC)'));
+  const applications = report.split('## Applications under review')[1]!.split('\n## ')[0]!;
+  assert.deepEqual([...applications.matchAll(/^\| ([^|]+) \| (\d+) \|/gm)].map(m => m.slice(1)), [
+    ['Validator', String(status.pendingValidatorApplications)],
+    ['Read-only observer', String(status.pendingObserverApplications)],
+    ['Evidence reviewer', String(status.pendingReviewerApplications)],
+  ]);
   assert.ok(report.includes(status.independentOperators + ' independent operators'));
   assert.ok(report.includes(status.approvedValidatorKeys + ' approved validator keys'));
   assert.ok(report.includes(status.verifiedHttpsSources + ' of 2 verified'));
@@ -289,8 +314,6 @@ test('the recruitment snapshot cannot advertise a connection, real value or a ru
     { applications: 'closed' }, { publicConnections: 'open' }, { endpoints: ['https://example.org'] },
     { realValue: true }, { verifiedPublicDays: 1 }, { openingDecision: 'approved' }, { publicChainId: 'candidate' },
     { approvedValidatorKeys: 65 }, { verifiedHttpsSources: 3 }, { approvedValidatorKeys: '1' },
-    { pendingValidatorApplications: -1 }, { pendingValidatorApplications: '1' },
-    { pendingValidatorApplications: 0.5 }, { pendingValidatorApplications: undefined },
     { independentOperators: -1 }, { reviewed: '2026-02-30' }, { confidentialReportingVerified: false },
     { confidentialReportingVerified: 'true' }, { confidentialReportingVerified: undefined },
     { reportingDrillDate: undefined }, { reportingDrillDate: '2026-12-15' }, { reviewed: '2026-12-13' },
@@ -303,7 +326,13 @@ test('the public status file rejects extra fields and conflicting values before 
   const status = preparation(source);
   assert.deepEqual(preparation(JSON.stringify(status)), status);
   assert.deepEqual(preparation(source.replace(/\r?\n/g, '\r\n')), status);
-  for (const extra of ['localCheckpoint', 'operatorContact', 'rpcUrl', '__proto__']) {
+  for (const field of ['pendingValidatorApplications', 'pendingObserverApplications', 'pendingReviewerApplications']) {
+    for (const value of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, '1', true, null, undefined]) {
+      assert.throws(() => preparation(JSON.stringify({ ...status, [field]: value })), field);
+    }
+    assert.throws(() => preparation('{"' + field + '":2,' + JSON.stringify(status).slice(1)), field);
+  }
+  for (const extra of ['localCheckpoint', 'operatorContact', 'rpcUrl', '__proto__', 'pendingOperatorApplications']) {
     assert.throws(() => preparation(JSON.stringify({ ...status, [extra]: 'unreviewed' })));
   }
   for (const conflict of ['"realValue":true', '"endpoints":["unreviewed"]', '"publicConnections":"open"']) {

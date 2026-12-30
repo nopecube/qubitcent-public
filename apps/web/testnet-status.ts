@@ -4,7 +4,8 @@ export const repo = 'https://github.com/nopecube/qubitcent-public';
 
 // Vite copies this file verbatim. Reject unreviewed fields even if the page ignores them.
 const publishedFields = new Set([
-  'reviewed', 'pendingValidatorApplications', 'applications', 'publicConnections',
+  'reviewed', 'pendingValidatorApplications', 'pendingObserverApplications', 'pendingReviewerApplications',
+  'applications', 'publicConnections',
   'confidentialReportingVerified', 'reportingDrillDate', 'independentOperators',
   'approvedValidatorKeys', 'verifiedHttpsSources', 'verifiedPublicDays', 'publicChainId',
   'endpoints', 'openingDecision', 'realValue', 'evidence',
@@ -22,7 +23,10 @@ export function preparation(source: string) {
     throw new Error('Use the reviewed public fields and serialize the status record with JSON.stringify (compact or two spaces)');
   }
   const { reviewed, independentOperators, verifiedHttpsSources, approvedValidatorKeys } = record;
-  const counts = [independentOperators, verifiedHttpsSources, approvedValidatorKeys, record.pendingValidatorApplications];
+  const counts = [
+    independentOperators, verifiedHttpsSources, approvedValidatorKeys,
+    record.pendingValidatorApplications, record.pendingObserverApplications, record.pendingReviewerApplications,
+  ];
   if (typeof reviewed !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(reviewed) || new Date(reviewed).toISOString().slice(0, 10) !== reviewed ||
     counts.some(n => !Number.isSafeInteger(n) || n < 0) ||
     approvedValidatorKeys > 64 || verifiedHttpsSources > 2 ||
