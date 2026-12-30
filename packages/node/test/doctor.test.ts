@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { promisify } from 'node:util';
+import { createPeerCa, peerKeyArgs } from './peer-ca.ts';
 import { chainIdOf, hex } from '@qubitcent/core';
 import { createOpensslBackend } from '@qubitcent/core/openssl';
 import { nodeConfigFrom } from '../src/config.ts';
@@ -186,14 +187,11 @@ test('check: peer TLS must match the moniker, chain to the CA and not expire', {
   const tls = join(dir, 'tls');
   await mkdir(tls, { mode: 0o700 });
   const run = (args: string[]) => promisify(execFile)(openssl!, args, { cwd: tls, timeout: 10_000, windowsHide: true });
-  const key = ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'];
-  const ca = async (name: string) => run(['req', '-x509', ...key, '-keyout', `${name}.key`, '-out', `${name}.pem`, '-subj', `/CN=${name}`, '-days', '20',
-    '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign']);
-  await ca('ca');
-  await ca('other-ca');
+  await createPeerCa(tls, run, 'ca', 'doctor');
+  await createPeerCa(tls, run, 'other-ca', 'doctor');
   const leaf = async (cn: string, issuer: string) => {
-    await run(['req', '-new', ...key, '-keyout', 'alpha.key', '-out', 'alpha.csr', '-subj', `/CN=${cn}`]);
-    await run(['x509', '-req', '-in', 'alpha.csr', '-CA', `${issuer}.pem`, '-CAkey', `${issuer}.key`, '-set_serial', '7', '-out', 'alpha.pem', '-days', '30']);
+    await run(['req', '-new', '-sha256', ...peerKeyArgs, '-keyout', 'alpha.key', '-out', 'alpha.csr', '-subj', `/CN=${cn}`]);
+    await run(['x509', '-req', '-sha256', '-in', 'alpha.csr', '-CA', `${issuer}.pem`, '-CAkey', `${issuer}.key`, '-set_serial', '7', '-out', 'alpha.pem', '-days', '30']);
     if (posix) await chmod(join(tls, 'alpha.key'), 0o600);
   };
   await leaf('alpha', 'ca');

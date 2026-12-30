@@ -10,6 +10,7 @@ import { connect as connectTcp } from 'node:net';
 import type { Socket } from 'node:net';
 import { connect as connectTls } from 'node:tls';
 import { promisify } from 'node:util';
+import { createPeerCa, peerKeyArgs } from './peer-ca.ts';
 import { MAX_PENDING_PER_SOURCE, sourceKey, TcpTransport } from '../src/p2p/tcp.ts';
 import type { TcpTlsCredentials } from '../src/p2p/tcp.ts';
 
@@ -35,21 +36,16 @@ async function testCa(t: TestContext): Promise<(id: string, ip?: string) => Prom
   const cmd = async (args: string[]): Promise<void> => {
     await run(openssl!, args, { cwd: dir, windowsHide: true, timeout: 5000 });
   };
-  const keyArgs = ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'];
-  await cmd([
-    'req', '-x509', ...keyArgs, '-keyout', 'ca.key', '-out', 'ca.pem', '-subj', '/CN=Qubitcent Test CA', '-days', '2',
-    '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
-  ]);
-  const ca = await readFile(join(dir, 'ca.pem'));
+  const ca = await createPeerCa(dir, cmd, 'ca', 'transport');
   let serial = 1;
   return async (id, ip = '127.0.0.1') => {
-    await cmd(['req', '-new', ...keyArgs, '-keyout', `${id}.key`, '-out', `${id}.csr`, '-subj', `/CN=${id}`]);
+    await cmd(['req', '-new', '-sha256', ...peerKeyArgs, '-keyout', `${id}.key`, '-out', `${id}.csr`, '-subj', `/CN=${id}`]);
     await writeFile(join(dir, 'extensions'), [
       'basicConstraints=critical,CA:FALSE', 'keyUsage=critical,digitalSignature',
       'extendedKeyUsage=serverAuth,clientAuth', `subjectAltName=IP:${ip}`, '',
     ].join('\n'));
     await cmd([
-      'x509', '-req', '-in', `${id}.csr`, '-CA', 'ca.pem', '-CAkey', 'ca.key', '-set_serial', String(serial++),
+      'x509', '-req', '-sha256', '-in', `${id}.csr`, '-CA', 'ca.pem', '-CAkey', 'ca.key', '-set_serial', String(serial++),
       '-out', `${id}.pem`, '-days', '2', '-extfile', 'extensions',
     ]);
     return { ca, key: await readFile(join(dir, `${id}.key`)), cert: await readFile(join(dir, `${id}.pem`)) };
