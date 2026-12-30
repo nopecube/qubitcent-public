@@ -63,6 +63,7 @@ import {
   DEFAULT_MEMPOOL_CONFIG,
   FilePrivVal,
   InMemoryNetwork,
+  ManualClock,
   MAX_FRAME_BYTES,
   MAX_TX_BODY_BYTES,
   Mempool,
@@ -76,7 +77,7 @@ import {
   loadNodeConfig,
   nodeConfigFrom,
 } from '../src/index.ts';
-import type { EngineConfig, EngineHalt, EngineStep, Logger, NodeConfig, NodeStatus, P2PMessage, RpcSource, StoredBlock, Transport } from '../src/index.ts';
+import type { Clock, EngineConfig, EngineHalt, EngineStep, Logger, NodeConfig, NodeStatus, P2PMessage, RpcSource, StoredBlock, Transport } from '../src/index.ts';
 import { getFixture, policyOf } from '../../core/test/fixtures.ts';
 import type { Fixture } from '../../core/test/fixtures.ts';
 import { beginSnapshotSync, snapshotCandidateMaxHeight } from '../src/trust/snapshot-sync.ts';
@@ -513,6 +514,7 @@ interface MemberOptions {
   /** null: an observer. */
   keys: SuiteKeys | null;
   config: EngineConfig;
+  clock?: Clock;
   backend?: CryptoBackend;
   store?: BlockStore;
   afterCommit?: (s: StoredBlock) => Promise<void>;
@@ -542,6 +544,7 @@ const member = async (id: string, transport: Transport, o: MemberOptions): Promi
     store,
     backend,
     config: o.config,
+    clock: o.clock,
     metrics,
     genesisValidators: o.genesisValidators,
     afterCommit: o.afterCommit,
@@ -781,25 +784,42 @@ test('a CryptoBackendError in block validation gives a nil prevote and no eviden
   };
   const net = new InMemoryNetwork();
   const sent: P2PMessage[] = [];
+  // A proposal timeout also produces a nil vote. Keep protocol time still while the
+  // real signatures are in flight, and record the error before releasing the fault.
+  const clock = new ManualClock(GENESIS_TIME_MS);
+  let errorsAtPrevote = 0;
   let xPrevote2: Vote | undefined;
   const xAddress = validatorAddress(consKeyOf(x.f.core.cons[xi]!));
   net.setFilter((_from, _to, m) => {
     sent.push(m);
     if (m.t === 'VOTE' && equal(m.vote.validatorAddress, xAddress) && m.vote.type === VOTE_TYPE.PREVOTE && m.vote.height === 2n && xPrevote2 === undefined) {
       xPrevote2 = m.vote;
+      errorsAtPrevote = counted(target, 'validate_backend_errors');
       armed = false;
     }
     return 'deliver';
   });
-  const ms = await Promise.all([0, 1, 2, 3].map((i) => fourMember(x, net, `v${i}`, x.f.core.cons[i]!, i === xi ? { backend: failing } : {})));
+  const ms = await Promise.all([0, 1, 2, 3].map((i) => fourMember(x, net, `v${i}`, x.f.core.cons[i]!, {
+    clock,
+    ...(i === xi ? { backend: failing } : {}),
+  })));
   const target = ms[xi]!;
   target.engine.on('block', (s) => {
     if (s.block.header.height === 1n) armed = true;
   });
   try {
     for (const m of ms) await startMember(m);
-    await waitFor('block 2 on every node', () => ms.every((m) => m.blocks.length >= 2), 3 * heightBudget(x.t));
+    const deadline = Date.now() + 3 * heightBudget(x.t);
+    for (const height of [1n, 2n]) {
+      // A full set of signatures can finalize immediately. Check the recorded step
+      // so a member that already advanced cannot make the barrier miss its decision.
+      await waitFor('all members decide height ' + height, () => ms.every((m) =>
+        m.steps.some((s) => s.height === height && s.step === 'COMMIT')), deadline - Date.now());
+      clock.advance(x.t.config.commitMs);
+    }
+    await waitFor('block 2 on every node', () => ms.every((m) => m.blocks.length >= 2), deadline - Date.now());
     assert.ok(xPrevote2 !== undefined);
+    assert.ok(errorsAtPrevote >= 1, 'the backend error must precede the nil prevote');
     assert.equal(xPrevote2.round, 0);
     assert.equal(xPrevote2.blockId, null, 'the backend failure gives a nil prevote');
     assert.ok(counted(target, 'validate_backend_errors') >= 1, 'counted as a backend error');
