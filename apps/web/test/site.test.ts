@@ -407,3 +407,27 @@ test('local recovery reports distinguish checkpoint coverage, browser replay and
   assert.ok(html.includes('testnet-status.md#four-processes-and-three-active-keys'));
   assert.ok(record.includes('### Four processes and three active keys'));
 });
+
+test('follow-up timing separates matching the old tip from agreeing above it', async () => {
+  const html = await load('../public/network-performance/index.html');
+  const data = JSON.parse(await load('../../../docs/local-recovery.json'));
+  const report = await load('../../../docs/network-performance.md');
+  assert.equal(data.verifiedPublicDays, 0);
+  assert.equal(data.trials.length, 3);
+  for (const row of data.trials) {
+    assert.equal(row.minimumCommitKeys, 3);
+    assert.ok(Math.max(...row.activeKeysBySide) < row.minimumCommitKeys);
+    assert.ok(row.matchingHeight > Math.max(...row.splitHeights));
+    assert.ok(row.matchingHeight <= row.verifiedArchiveCommits);
+    assert.match(row.matchingHeaderHash, /^[0-9a-f]{64}$/);
+    assert.deepEqual(row.changes.at(-1).slice(1), Array(4).fill(row.matchingHeight));
+    assert.ok(report.includes((row.matchingHeaderMs / 1000).toFixed(3) + ' s'));
+  }
+  const long = data.trials.find((r: { name: string }) => r.name === 'long');
+  const caughtUp = long.changes.find((r: number[]) => r.slice(1).every(h => h === Math.max(...long.splitHeights)));
+  const matched = long.changes.at(-1)[0];
+  assert.equal(matched - caughtUp[0], 45242);
+  for (const ms of [caughtUp[0], matched - caughtUp[0], matched, long.matchingHeaderMs]) {
+    assert.ok(html.includes((ms / 1000).toFixed(3) + ' s'));
+  }
+});

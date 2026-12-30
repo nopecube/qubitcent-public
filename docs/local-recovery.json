@@ -1,0 +1,162 @@
+{
+  "dateUTC": "2026-12-30",
+  "scope": "Private four-process drills on one Mac under one operator. No payment benchmark.",
+  "verifiedPublicDays": 0,
+  "matchingHeaderMs": "Monotonic elapsed time since links reopened, sampled before checking the four live headers.",
+  "changes": "Each row contains wall-clock milliseconds since the first recovery sample and four heights in process order. Adjacent identical samples are omitted. The final row is the first verified match beyond the split.",
+  "trials": [
+    {
+      "name": "short",
+      "minutes": 4,
+      "acceleratedSuspension": false,
+      "splitHeights": [
+        27,
+        27,
+        27,
+        27
+      ],
+      "activeKeysBySide": [
+        2,
+        2
+      ],
+      "minimumCommitKeys": 3,
+      "matchingHeight": 28,
+      "matchingHeaderMs": 4009,
+      "matchingHeaderHash": "a6db3bf272697235a2257f758f22ff2b5390ff935c703c6ee1a99e977ccc37bc",
+      "verifiedArchiveCommits": 74,
+      "fourKeysRestoredAt": null,
+      "changes": [
+        [
+          0,
+          27,
+          27,
+          27,
+          27
+        ],
+        [
+          4008,
+          28,
+          28,
+          28,
+          28
+        ]
+      ]
+    },
+    {
+      "name": "long",
+      "minutes": 20,
+      "acceleratedSuspension": false,
+      "splitHeights": [
+        105,
+        105,
+        105,
+        56
+      ],
+      "activeKeysBySide": [
+        2,
+        2
+      ],
+      "minimumCommitKeys": 3,
+      "matchingHeight": 106,
+      "matchingHeaderMs": 56420,
+      "matchingHeaderHash": "a62de15e410914ac99c7b1469f2df00cb29af8cb75687a6fe2b9129b264620cc",
+      "verifiedArchiveCommits": 319,
+      "fourKeysRestoredAt": null,
+      "changes": [
+        [
+          0,
+          105,
+          105,
+          105,
+          56
+        ],
+        [
+          7147,
+          105,
+          105,
+          105,
+          67
+        ],
+        [
+          8153,
+          105,
+          105,
+          105,
+          75
+        ],
+        [
+          9166,
+          105,
+          105,
+          105,
+          88
+        ],
+        [
+          10170,
+          105,
+          105,
+          105,
+          96
+        ],
+        [
+          11174,
+          105,
+          105,
+          105,
+          105
+        ],
+        [
+          56416,
+          106,
+          106,
+          106,
+          106
+        ]
+      ]
+    },
+    {
+      "name": "transition",
+      "minutes": 4,
+      "acceleratedSuspension": true,
+      "splitHeights": [
+        19,
+        19,
+        19,
+        19
+      ],
+      "activeKeysBySide": [
+        2,
+        1
+      ],
+      "minimumCommitKeys": 3,
+      "matchingHeight": 20,
+      "matchingHeaderMs": 3007,
+      "matchingHeaderHash": "b8510b417939d26db076328a98d9f0d1f37af8f8a88b7a2838421bcd7d3dee59",
+      "verifiedArchiveCommits": 76,
+      "fourKeysRestoredAt": 37,
+      "changes": [
+        [
+          0,
+          19,
+          19,
+          19,
+          19
+        ],
+        [
+          1003,
+          20,
+          19,
+          19,
+          20
+        ],
+        [
+          3006,
+          20,
+          20,
+          20,
+          20
+        ]
+      ]
+    }
+  ]
+}

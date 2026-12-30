@@ -90,6 +90,20 @@
 <a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/testnet-status.md#four-processes-and-three-active-keys">Compare voting rights and recovery by block height</a>
 </section>
 
+<section aria-labelledby="catch-up">
+<p class="eyebrow">30 December · Follow-up under load · Four active keys</p>
+<h2 id="catch-up">Why measure the next block?</h2>
+<p>One node had fallen 49 blocks behind. In a separate 20-minute drill, all four caught up to block 105 in about 11 seconds. They then spent about 45 more seconds at that height before we observed the same new block on all four.</p>
+<dl class="latency">
+<div><dt>All four at block 105</dt><dd>11.174 s</dd></div>
+<div><dt>Wait for the next block</dt><dd>45.242 s</dd></div>
+<div><dt>All four at block 106</dt><dd>56.416 s</dd></div>
+</dl>
+<p class="note">Times start at the first sample after reconnection. The timer from the instant the links reopened recorded 56.420 s. Other work ran on the same Mac. These samples cannot explain the delay.</p>
+<p>We compared the header at block 106 on all four processes and checked 319 signed commits from one archive. Each side had two active keys. Three votes were required.</p>
+<a href="https://github.com/nopecube/qubitcent-public/blob/main/docs/network-performance.md#catching-up-and-resuming-finality">Inspect all three follow-up drills and their methods</a>
+</section>
+
 <section aria-labelledby="checkpoint">
 <p class="eyebrow">Separate local rehearsal · One computer</p>
 <h2 id="checkpoint">How does a wallet catch up after a restart?</h2>

@@ -136,3 +136,19 @@ The earlier cuts occurred before load; the latest cut occurred during load. Dura
 ### Scope and next steps at that time
 
 These were synthetic payments on two hosts under one administration. They do not establish independent-operator participation, public network readiness or real-value safety. Investigate the H730 deadline and Windows tail latency, then repeat a full 24-hour run with three cuts under comparable load. Publish sanitized summaries and retain raw evidence privately.
+
+## Catching up and resuming finality
+
+On 30 December 2026 (UTC), three separate drills used four processes on one Mac with one operator. The [height samples and header hashes](local-recovery.json) record private tests with synthetic balances. These drills measure recovery without a payment workload. They add zero public days.
+
+| Drill | Active keys by side | Last split height | First verified match after the split | Time from reconnection | Archive commits checked |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Four minutes | 2 + 2 | 27 | 28 | 4.009 s | 74 |
+| Twenty minutes under host load | 2 + 2 | 105 | 106 | 56.420 s | 319 |
+| Four minutes with accelerated suspension | 2 + 1 | 19 | 20 | 3.007 s | 76 |
+
+All three splits stopped progress. After reconnection we sampled the four heights roughly once a second. We compared all four live headers at the first equal height above the split. We checked one archive's signed commit at every common height, compared the two archives and checked retained headers on the pruning nodes. The timer records when we observed the matching height. It excludes the subsequent proof checks.
+
+**Where the time went.** In the twenty-minute drill one node started 49 blocks behind. All four reached height 105 by the sample at 11.174 seconds. They first reported height 106 together at 56.416 seconds. That is 45.242 seconds between observations. These offsets use the first sample as their origin. The separate timer starting when the links reopened measured 56.420 seconds. Other work ran on the same Mac. The samples cannot isolate the cause of the wait or predict recovery on independent hosts.
+
+**Which keys could vote.** All four keys remained active during this longer split. The [earlier three drills](testnet-status.md#four-processes-and-three-active-keys) had only three active keys. In the separate accelerated case, we shortened the missed-signature window and suspension period for the local fixture. The two-key side could supply exactly two thirds of the power. Three votes were required. All four processes agreed at height 20. The fourth key regained voting rights at height 37. The accelerated case tests membership changes and should be excluded from speed comparisons.
